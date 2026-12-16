@@ -1,0 +1,2750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>National Auto Store — Stock & Reorder Tracker</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#FAF9F6',
+            sidebar: '#F5F4F0',
+            borderline: '#EBEAE4',
+            brand: {
+              DEFAULT: '#F36C21',
+              hover: '#D95812',
+              soft: '#FDF0E8',
+              border: '#F6D8C6',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #18181B;
+      font-variant-numeric: tabular-nums;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #DEDCD4;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #C7C4B8;
+    }
+  </style>
+</head>
+<body class="bg-[#FAF9F6] text-[#18181B] font-sans antialiased selection:bg-[#FDF0E8] selection:text-[#D95812]">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-2 max-w-sm">
+    <div id="toast-message" class="bg-[#18181B] text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-zinc-800 flex items-center gap-2.5"></div>
+  </div>
+
+  <!-- Mobile Top Header (Visible < 900px / lg) -->
+  <header class="lg:hidden sticky top-0 z-30 bg-[#F5F4F0] border-b border-[#EBEAE4] px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <button onclick="toggleMobileSidebar(true)" class="p-2 -ml-2 rounded-lg text-zinc-700 hover:bg-black/5" aria-label="Open menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <div class="flex items-center gap-2">
+        <span class="w-7 h-7 rounded-lg bg-[#F36C21] text-white flex items-center justify-center shadow-2xs">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+        </span>
+        <div>
+          <span id="mobile-app-title" class="block font-bold text-sm tracking-tight text-zinc-900 leading-tight">National Auto Store</span>
+          <span class="block text-[10.5px] text-zinc-500 leading-tight">Mangalwara Bazaar, Pipariya</span>
+        </div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="mobile-sync-badge" class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-[#EBEAE4] text-[10.5px] font-medium text-zinc-600">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+        <span>Syncing</span>
+      </span>
+      <button onclick="openCommandSearch()" class="p-2 rounded-lg bg-white border border-[#EBEAE4] text-zinc-600 hover:text-zinc-900" aria-label="Search">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+      </button>
+      <button onclick="openProductModal()" class="bg-[#F36C21] hover:bg-[#D95812] text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-2xs flex items-center gap-1">
+        <span>+ New</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobile-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px] hidden lg:hidden"></div>
+
+  <!-- App Shell -->
+  <div class="min-h-screen flex">
+
+    <!-- ==================== LEFT SIDEBAR (240px fixed desktop, drawer mobile) ==================== -->
+    <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-[240px] shrink-0 bg-[#F5F4F0] border-r border-[#EBEAE4] flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0">
+      <div class="p-3.5 overflow-y-auto flex-1">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between px-1.5 mb-3.5">
+          <button onclick="navigate('overview')" class="flex items-center gap-2.5 text-left group min-w-0">
+            <span class="w-8 h-8 rounded-lg bg-[#F36C21] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:bg-[#D95812] transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <span id="sidebar-app-title" class="block font-bold text-[15px] tracking-tight text-zinc-900 truncate leading-tight">National Auto Store</span>
+              <span class="block text-[11px] text-zinc-500 truncate mt-0.5 leading-tight">Mangalwara Bazaar, Pipariya</span>
+            </div>
+          </button>
+          <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-zinc-500 hover:bg-black/5" aria-label="Close menu">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Sidebar Search Input Trigger -->
+        <button onclick="openCommandSearch()" class="w-full mb-3.5 px-3 py-2 bg-[#ECEBE6] hover:bg-[#E4E3DD] text-zinc-500 rounded-lg text-[13px] flex items-center justify-between transition border border-transparent focus:outline-none">
+          <span class="flex items-center gap-2">
+            <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <span>Search</span>
+          </span>
+          <kbd class="text-[11px] font-medium text-zinc-500 bg-white/80 px-1.5 py-0.5 rounded border border-[#DFDED8]">⌘K</kbd>
+        </button>
+
+        <!-- Multi-Device Live Sync Status Pill -->
+        <div id="desktop-sync-badge" class="mb-3.5 px-3 py-1.5 bg-white/80 border border-[#EBEAE4] rounded-lg flex items-center justify-between text-[11.5px] text-zinc-600">
+          <span class="flex items-center gap-1.5 font-medium">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span>Connecting cloud...</span>
+          </span>
+          <span class="text-[10.5px] text-zinc-400">Multi-device</span>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav id="sidebar-nav" class="space-y-0.5">
+          <!-- Rendered dynamically via JS -->
+        </nav>
+      </div>
+
+      <!-- Bottom Sticky "+ New product" CTA -->
+      <div class="p-3.5 border-t border-[#EBEAE4] bg-[#F5F4F0]">
+        <button onclick="openProductModal()" class="w-full py-2.5 px-4 bg-[#F36C21] hover:bg-[#D95812] active:scale-[0.99] text-white font-semibold text-sm rounded-lg shadow-xs transition flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>New product</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main class="flex-1 min-w-0">
+      <div class="max-w-[1060px] mx-auto px-4 sm:px-8 py-5 sm:py-7">
+
+        <!-- Sample Data Banner -->
+        <div id="sample-banner" class="mb-6 bg-[#FDF0E8] border border-[#F6D8C6] rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 text-[13px]">
+          <div class="flex items-center gap-2.5 text-[#7A3E1D]">
+            <svg class="w-4 h-4 text-[#D95812] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+            </svg>
+            <span id="sample-banner-text">Sample data: explore freely, nothing here is yours</span>
+          </div>
+          <button id="sample-banner-action" onclick="handleSampleBannerAction()" class="font-semibold text-[#D95812] hover:text-[#B54409] whitespace-nowrap cursor-pointer">
+            Start fresh
+          </button>
+        </div>
+
+        <!-- Dynamic Page Content Container -->
+        <div id="main-view"></div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: COMMAND SEARCH (⌘K) ==================== -->
+  <div id="search-modal" class="fixed inset-0 z-50 hidden items-start justify-center bg-black/35 backdrop-blur-[1px] pt-16 sm:pt-24 px-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl border border-[#EBEAE4] shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#EBEAE4] flex items-center gap-3">
+        <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <input
+          type="text"
+          id="command-search-input"
+          oninput="renderCommandSearchResults(this.value)"
+          placeholder="Search products, SKUs, locations, or suppliers..."
+          class="w-full text-sm bg-transparent focus:outline-none placeholder:text-zinc-400"
+        />
+        <button onclick="closeCommandSearch()" class="text-xs font-medium text-zinc-400 hover:text-zinc-700 px-2 py-1 rounded bg-zinc-100">ESC</button>
+      </div>
+      <div id="command-search-results" class="max-h-80 overflow-y-auto divide-y divide-[#F2F1EC]"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT PRODUCT ==================== -->
+  <div id="product-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/40 backdrop-blur-[1px] p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-[#EBEAE4] shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#EBEAE4] flex items-center justify-between">
+        <h3 id="product-modal-title" class="text-base font-bold text-zinc-900">New product</h3>
+        <button onclick="closeProductModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="product-form" onsubmit="saveProduct(event)" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="prod-id" />
+
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1">Product name *</label>
+          <input type="text" id="prod-name" required placeholder="e.g., USB-C Cable 2m" class="w-full px-3 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1">SKU / Part Code *</label>
+            <input type="text" id="prod-sku" required placeholder="e.g., EMR-16340-SP" class="w-full px-3 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1">Category *</label>
+            <input type="text" id="prod-category" list="category-suggestions" required placeholder="e.g., Emery Stones" class="w-full px-3 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]" />
+            <datalist id="category-suggestions">
+              <option value="Emery Stones"></option>
+              <option value="V-Belts"></option>
+              <option value="Industrial Oil & Lubricants"></option>
+              <option value="Greases"></option>
+              <option value="Bearings"></option>
+              <option value="Flour Mill (Chakki) Parts"></option>
+              <option value="Generator Parts"></option>
+              <option value="Nuts, Bolts & Fasteners"></option>
+              <option value="Machine Spares"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1">Company / Brand</label>
+            <input type="text" id="prod-brand" list="brand-suggestions" placeholder="e.g., Choyal, Sky, Royal Gold" class="w-full px-3 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]" />
+            <datalist id="brand-suggestions">
+              <option value="Choyal"></option>
+              <option value="Sky"></option>
+              <option value="Royal Gold"></option>
+              <option value="Capson"></option>
+              <option value="Mega Star"></option>
+              <option value="Palco"></option>
+              <option value="Autozone"></option>
+              <option value="Servo"></option>
+              <option value="Xro"></option>
+              <option value="HP"></option>
+              <option value="SKF"></option>
+              <option value="NBC"></option>
+              <option value="Castrol"></option>
+              <option value="Fenner"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1">Size / Spec</label>
+            <input type="text" id="prod-size" list="size-suggestions" placeholder="e.g., 16*3*40mm SP" class="w-full px-3 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]" />
+            <datalist id="size-suggestions">
+              <option value="12*3*30mm"></option>
+              <option value="14*3*30mm"></option>
+              <option value="14*3*35mm"></option>
+              <option value="16*3*40mm SP"></option>
+              <option value="16*3*40mm DP"></option>
+              <option value="16*4.5*40mm SP"></option>
+              <option value="18*4.5*40mm SP"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1">On hand *</label>
+            <input type="number" id="prod-stock" min="0" step="any" required placeholder="10" class="w-full px-3 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1">Low threshold *</label>
+            <input type="number" id="prod-threshold" min="0" step="any" required placeholder="5" class="w-full px-3 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1">Unit *</label>
+            <select id="prod-unit" class="w-full px-3 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]">
+              <option value="pcs">pcs</option>
+              <option value="cans">cans</option>
+              <option value="drums">drums</option>
+              <option value="jars">jars</option>
+              <option value="buckets">buckets</option>
+              <option value="pairs">pairs</option>
+              <option value="sets">sets</option>
+              <option value="boxes">boxes</option>
+              <option value="kg">kg (measured)</option>
+              <option value="liters">liters (measured)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1">Purchase cost / unit *</label>
+            <input type="number" id="prod-cost" min="0" step="0.01" required placeholder="12.50" class="w-full px-3 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1">Location *</label>
+            <select id="prod-location" class="w-full px-3 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1">Supplier *</label>
+          <select id="prod-supplier" class="w-full px-3 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]"></select>
+        </div>
+
+        <div class="pt-3 border-t border-[#EBEAE4] flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-lg border border-[#E2E0D8] text-zinc-700 text-sm font-medium hover:bg-zinc-50">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-[#F36C21] hover:bg-[#D95812] text-white text-sm font-semibold shadow-2xs">
+            Save product
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: QUICK RESTOCK ==================== -->
+  <div id="restock-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-[1px] p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-[#EBEAE4] shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#EBEAE4] flex items-center justify-between">
+        <h3 class="text-base font-bold text-zinc-900">Restock product</h3>
+        <button onclick="closeRestockModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="submitRestock(event)" class="p-5 space-y-4">
+        <input type="hidden" id="restock-prod-id" />
+        <div class="bg-[#FAF9F6] border border-[#EBEAE4] rounded-xl p-3.5">
+          <p id="restock-prod-name" class="font-bold text-sm text-zinc-900"></p>
+          <p id="restock-prod-meta" class="text-xs text-zinc-500 mt-0.5"></p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1">Quantity received *</label>
+          <input type="number" id="restock-qty" min="0.01" step="any" required class="w-full px-3.5 py-2.5 bg-white border border-[#E2E0D8] rounded-lg text-base font-bold focus:outline-none focus:ring-2 focus:ring-[#F36C21]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1">Note / Reference</label>
+          <input type="text" id="restock-note" value="Supplier delivery" class="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]" />
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeRestockModal()" class="px-4 py-2 rounded-lg border border-[#E2E0D8] text-zinc-700 text-sm font-medium hover:bg-zinc-50">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-[#F36C21] hover:bg-[#D95812] text-white text-sm font-semibold">
+            Confirm restock
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMATION DIALOG ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-[1px] p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl border border-[#EBEAE4] shadow-xl p-5 space-y-4">
+      <div>
+        <h3 id="confirm-title" class="text-base font-bold text-zinc-900">Confirm</h3>
+        <p id="confirm-desc" class="text-sm text-zinc-600 mt-1"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-1">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-lg border border-[#E2E0D8] text-zinc-700 text-sm font-medium hover:bg-zinc-50">
+          Cancel
+        </button>
+        <button id="confirm-btn" class="px-4 py-2 rounded-lg bg-[#F36C21] hover:bg-[#D95812] text-white text-sm font-semibold">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /**
+     * Storage Key & Default State (National Auto Store — Mangalwara Bazaar, Pipariya)
+     */
+    const STORAGE_KEY = 'national_auto_store_v8';
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'national-auto-store-pipariya';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let cloudSyncMode = 'connecting'; // 'connecting' | 'live' | 'local'
+    let unsubscribeCloud = null;
+    let isApplyingRemote = false;
+    let saveDebounceTimer = null;
+
+    function updateSyncIndicators() {
+      const desktopBadge = document.getElementById('desktop-sync-badge');
+      const mobileBadge = document.getElementById('mobile-sync-badge');
+      if (!desktopBadge || !mobileBadge) return;
+
+      if (cloudSyncMode === 'live') {
+        desktopBadge.innerHTML = `
+          <span class="flex items-center gap-1.5 font-semibold text-emerald-700">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Cloud Sync Live</span>
+          </span>
+          <span class="text-[10.5px] text-emerald-600/80">All devices</span>
+        `;
+        mobileBadge.innerHTML = `
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span class="text-emerald-700 font-semibold">Live</span>
+        `;
+      } else if (cloudSyncMode === 'local') {
+        desktopBadge.innerHTML = `
+          <span class="flex items-center gap-1.5 font-medium text-zinc-600">
+            <span class="w-2 h-2 rounded-full bg-zinc-400"></span>
+            <span>Offline / Local</span>
+          </span>
+          <span class="text-[10.5px] text-zinc-400">This device</span>
+        `;
+        mobileBadge.innerHTML = `
+          <span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+          <span>Local</span>
+        `;
+      } else {
+        desktopBadge.innerHTML = `
+          <span class="flex items-center gap-1.5 font-medium text-amber-700">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span>Connecting cloud...</span>
+          </span>
+          <span class="text-[10.5px] text-zinc-400">Syncing</span>
+        `;
+        mobileBadge.innerHTML = `
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+          <span>Syncing</span>
+        `;
+      }
+    }
+
+    function buildVBeltCatalog() {
+      const belts = [];
+      const addRange = (sectionCode, groupLabel, start, end, baseCost, unitLabel) => {
+        for (let size = start; size <= end; size++) {
+          const code = `${sectionCode}-${size}`;
+          // Realistic shop distribution: standard running sizes stocked, occasional low/out for testing
+          const stock =
+            (sectionCode === 'A' && (size === 32 || size === 44)) ||
+            (sectionCode === 'B' && (size === 52 || size === 68)) ||
+            (sectionCode === 'C' && size === 75)
+              ? 2
+              : (sectionCode === 'A' && size === 26) || (sectionCode === 'B' && size === 40)
+              ? 0
+              : 6;
+          belts.push({
+            id: `p-vb-${sectionCode.toLowerCase()}-${size}`,
+            name: `V-Belt ${code}`,
+            sizeSpec: groupLabel,
+            brand: 'Fenner',
+            sku: `VBL-${sectionCode}${size}`,
+            category: 'V-Belts',
+            stock,
+            threshold: 4,
+            unit: unitLabel,
+            cost: Number((baseCost + size * 2.5).toFixed(2)),
+            location: 'Heavy Spares Shelf',
+            supplierId: 'sup-3',
+            orderQty: 10
+          });
+        }
+      };
+
+      addRange('A', 'Group A (18–72)', 18, 72, 95, 'pcs');
+      addRange('B', 'Group B (22–142)', 22, 142, 145, 'pcs');
+      addRange('C', 'Group C (50–120)', 50, 120, 290, 'pcs');
+      return belts;
+    }
+
+    const DEFAULT_DATA = {
+      isSampleData: true,
+      settings: {
+        storeName: 'National Auto Store',
+        currency: '₹',
+        defaultThreshold: 5
+      },
+      locations: [
+        { id: 'loc-1', name: 'Main Counter', description: 'Front counter display & fast-moving spares' },
+        { id: 'loc-2', name: 'Oil & Drum Godown', description: 'Lubricant cans, 20L drums & grease buckets' },
+        { id: 'loc-3', name: 'Bearing & Fastener Rack', description: 'SKF/NBC bearings, oil seals, nuts & bolts bins' },
+        { id: 'loc-4', name: 'Heavy Spares Shelf', description: 'Chakki stones, shafts, pulleys, V-belts & DG parts' }
+      ],
+      suppliers: [
+        { id: 'sup-1', name: 'Central India Lubricants Agency', phone: '919826011420', leadTime: '2 days' },
+        { id: 'sup-2', name: 'Bhopal Bearing & Mill Store', phone: '919826044815', leadTime: '1 day' },
+        { id: 'sup-3', name: 'Narmada Industrial Hardware', phone: '919826077390', leadTime: '2 days' },
+        { id: 'sup-4', name: 'Kirloskar & DG Spares Depot', phone: '919826099105', leadTime: '3 days' }
+      ],
+      products: [
+        // Emery Stones — Categorized by Size & Sub-categorized by Company (Choyal, Sky, Royal Gold)
+        // 16*3*40mm SP (Total 5 pairs across companies)
+        { id: 'p-em-1', name: '16*3*40mm SP — Choyal', sizeSpec: '16*3*40mm SP', brand: 'Choyal', sku: 'EMR-16340SP-CHY', category: 'Emery Stones', stock: 2, threshold: 2, unit: 'pairs', cost: 1680.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+        { id: 'p-em-2', name: '16*3*40mm SP — Sky', sizeSpec: '16*3*40mm SP', brand: 'Sky', sku: 'EMR-16340SP-SKY', category: 'Emery Stones', stock: 2, threshold: 2, unit: 'pairs', cost: 1590.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+        { id: 'p-em-3', name: '16*3*40mm SP — Royal Gold', sizeSpec: '16*3*40mm SP', brand: 'Royal Gold', sku: 'EMR-16340SP-RYG', category: 'Emery Stones', stock: 1, threshold: 2, unit: 'pairs', cost: 1620.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+
+        // 16*3*40mm DP (Total 4 pairs across companies)
+        { id: 'p-em-4', name: '16*3*40mm DP — Choyal', sizeSpec: '16*3*40mm DP', brand: 'Choyal', sku: 'EMR-16340DP-CHY', category: 'Emery Stones', stock: 2, threshold: 2, unit: 'pairs', cost: 1750.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+        { id: 'p-em-5', name: '16*3*40mm DP — Sky', sizeSpec: '16*3*40mm DP', brand: 'Sky', sku: 'EMR-16340DP-SKY', category: 'Emery Stones', stock: 1, threshold: 2, unit: 'pairs', cost: 1650.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+        { id: 'p-em-6', name: '16*3*40mm DP — Royal Gold', sizeSpec: '16*3*40mm DP', brand: 'Royal Gold', sku: 'EMR-16340DP-RYG', category: 'Emery Stones', stock: 1, threshold: 2, unit: 'pairs', cost: 1690.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+
+        // 14*3*35mm (Total 2 pairs across companies)
+        { id: 'p-em-7', name: '14*3*35mm — Choyal', sizeSpec: '14*3*35mm', brand: 'Choyal', sku: 'EMR-14335-CHY', category: 'Emery Stones', stock: 1, threshold: 2, unit: 'pairs', cost: 1420.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+        { id: 'p-em-8', name: '14*3*35mm — Sky', sizeSpec: '14*3*35mm', brand: 'Sky', sku: 'EMR-14335-SKY', category: 'Emery Stones', stock: 1, threshold: 2, unit: 'pairs', cost: 1350.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+        { id: 'p-em-9', name: '14*3*35mm — Royal Gold', sizeSpec: '14*3*35mm', brand: 'Royal Gold', sku: 'EMR-14335-RYG', category: 'Emery Stones', stock: 0, threshold: 2, unit: 'pairs', cost: 1380.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+
+        // 14*3*30mm (Total 5 pairs across companies)
+        { id: 'p-em-10', name: '14*3*30mm — Choyal', sizeSpec: '14*3*30mm', brand: 'Choyal', sku: 'EMR-14330-CHY', category: 'Emery Stones', stock: 2, threshold: 2, unit: 'pairs', cost: 1360.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+        { id: 'p-em-11', name: '14*3*30mm — Sky', sizeSpec: '14*3*30mm', brand: 'Sky', sku: 'EMR-14330-SKY', category: 'Emery Stones', stock: 2, threshold: 2, unit: 'pairs', cost: 1290.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+        { id: 'p-em-12', name: '14*3*30mm — Royal Gold', sizeSpec: '14*3*30mm', brand: 'Royal Gold', sku: 'EMR-14330-RYG', category: 'Emery Stones', stock: 1, threshold: 2, unit: 'pairs', cost: 1320.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+
+        // 16*4.5*40mm SP (Total 1 pair)
+        { id: 'p-em-13', name: '16*4.5*40mm SP — Choyal', sizeSpec: '16*4.5*40mm SP', brand: 'Choyal', sku: 'EMR-164540SP-CHY', category: 'Emery Stones', stock: 1, threshold: 2, unit: 'pairs', cost: 1980.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 3 },
+        { id: 'p-em-14', name: '16*4.5*40mm SP — Sky', sizeSpec: '16*4.5*40mm SP', brand: 'Sky', sku: 'EMR-164540SP-SKY', category: 'Emery Stones', stock: 0, threshold: 2, unit: 'pairs', cost: 1890.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 3 },
+        { id: 'p-em-15', name: '16*4.5*40mm SP — Royal Gold', sizeSpec: '16*4.5*40mm SP', brand: 'Royal Gold', sku: 'EMR-164540SP-RYG', category: 'Emery Stones', stock: 0, threshold: 2, unit: 'pairs', cost: 1920.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 3 },
+
+        // 12*3*30mm (Total 5 pairs across companies)
+        { id: 'p-em-16', name: '12*3*30mm — Choyal', sizeSpec: '12*3*30mm', brand: 'Choyal', sku: 'EMR-12330-CHY', category: 'Emery Stones', stock: 2, threshold: 2, unit: 'pairs', cost: 1120.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+        { id: 'p-em-17', name: '12*3*30mm — Sky', sizeSpec: '12*3*30mm', brand: 'Sky', sku: 'EMR-12330-SKY', category: 'Emery Stones', stock: 2, threshold: 2, unit: 'pairs', cost: 1050.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+        { id: 'p-em-18', name: '12*3*30mm — Royal Gold', sizeSpec: '12*3*30mm', brand: 'Royal Gold', sku: 'EMR-12330-RYG', category: 'Emery Stones', stock: 1, threshold: 2, unit: 'pairs', cost: 1080.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 4 },
+
+        // 18*4.5*40mm SP (Total 1 pair)
+        { id: 'p-em-19', name: '18*4.5*40mm SP — Choyal', sizeSpec: '18*4.5*40mm SP', brand: 'Choyal', sku: 'EMR-184540SP-CHY', category: 'Emery Stones', stock: 1, threshold: 2, unit: 'pairs', cost: 2350.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 3 },
+        { id: 'p-em-20', name: '18*4.5*40mm SP — Sky', sizeSpec: '18*4.5*40mm SP', brand: 'Sky', sku: 'EMR-184540SP-SKY', category: 'Emery Stones', stock: 0, threshold: 2, unit: 'pairs', cost: 2240.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 3 },
+        { id: 'p-em-21', name: '18*4.5*40mm SP — Royal Gold', sizeSpec: '18*4.5*40mm SP', brand: 'Royal Gold', sku: 'EMR-184540SP-RYG', category: 'Emery Stones', stock: 0, threshold: 2, unit: 'pairs', cost: 2290.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 3 },
+
+        // V-Belts — Group A (18 to 72), Group B (22 to 142), Group C (50 to 120)
+        ...buildVBeltCatalog(),
+
+        // Industrial Oil & Lubricants — Categorized by Oil Grade/Pack Size & Sub-categorized by Company
+        // 20/40 Half Liter (500 ml) — Palco & Autozone
+        { id: 'p-oil-1', name: '20W40 Engine Oil (500 ml) — Palco', sizeSpec: '20/40 · 500 ml', brand: 'Palco', sku: 'OIL-2040-500-PLC', category: 'Industrial Oil & Lubricants', stock: 12, threshold: 6, unit: 'cans', cost: 165.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 20 },
+        { id: 'p-oil-2', name: '20W40 Engine Oil (500 ml) — Autozone', sizeSpec: '20/40 · 500 ml', brand: 'Autozone', sku: 'OIL-2040-500-ATZ', category: 'Industrial Oil & Lubricants', stock: 10, threshold: 6, unit: 'cans', cost: 155.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 20 },
+
+        // 20/40 1 Liter — Palco & Autozone
+        { id: 'p-oil-3', name: '20W40 Engine Oil (1 L) — Palco', sizeSpec: '20/40 · 1 L', brand: 'Palco', sku: 'OIL-2040-1L-PLC', category: 'Industrial Oil & Lubricants', stock: 15, threshold: 6, unit: 'cans', cost: 310.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 18 },
+        { id: 'p-oil-4', name: '20W40 Engine Oil (1 L) — Autozone', sizeSpec: '20/40 · 1 L', brand: 'Autozone', sku: 'OIL-2040-1L-ATZ', category: 'Industrial Oil & Lubricants', stock: 14, threshold: 6, unit: 'cans', cost: 295.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 18 },
+
+        // 68 Number Hydraulic Oil — 5 L, 10 L, and 26 L (Servo & Xro)
+        { id: 'p-oil-5', name: '68 No. Hydraulic Oil (5 L) — Servo', sizeSpec: '68 Hydraulic · 5 L', brand: 'Servo', sku: 'OIL-HYD68-5L-SRV', category: 'Industrial Oil & Lubricants', stock: 6, threshold: 3, unit: 'cans', cost: 790.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 8 },
+        { id: 'p-oil-6', name: '68 No. Hydraulic Oil (10 L) — Servo', sizeSpec: '68 Hydraulic · 10 L', brand: 'Servo', sku: 'OIL-HYD68-10L-SRV', category: 'Industrial Oil & Lubricants', stock: 4, threshold: 2, unit: 'buckets', cost: 1520.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 6 },
+        { id: 'p-oil-7', name: '68 No. Hydraulic Oil (26 L) — Servo', sizeSpec: '68 Hydraulic · 26 L', brand: 'Servo', sku: 'OIL-HYD68-26L-SRV', category: 'Industrial Oil & Lubricants', stock: 3, threshold: 2, unit: 'buckets', cost: 3780.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 4 },
+        { id: 'p-oil-8', name: '68 No. Hydraulic Oil (26 L) — Xro', sizeSpec: '68 Hydraulic · 26 L', brand: 'Xro', sku: 'OIL-HYD68-26L-XRO', category: 'Industrial Oil & Lubricants', stock: 3, threshold: 2, unit: 'buckets', cost: 3450.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 4 },
+
+        // 90 Number Gear Oil — 1 L, 5 L (HP), 10 L (HP), 26 L (Xro)
+        { id: 'p-oil-9', name: '90 No. Gear Oil (1 L) — HP', sizeSpec: '90 Gear Oil · 1 L', brand: 'HP', sku: 'OIL-GR90-1L-HP', category: 'Industrial Oil & Lubricants', stock: 8, threshold: 4, unit: 'cans', cost: 330.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 12 },
+        { id: 'p-oil-10', name: '90 No. Gear Oil (5 L) — HP', sizeSpec: '90 Gear Oil · 5 L', brand: 'HP', sku: 'OIL-GR90-5L-HP', category: 'Industrial Oil & Lubricants', stock: 5, threshold: 3, unit: 'cans', cost: 1490.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 8 },
+        { id: 'p-oil-11', name: '90 No. Gear Oil (10 L) — HP', sizeSpec: '90 Gear Oil · 10 L', brand: 'HP', sku: 'OIL-GR90-10L-HP', category: 'Industrial Oil & Lubricants', stock: 3, threshold: 2, unit: 'buckets', cost: 2890.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 5 },
+        { id: 'p-oil-12', name: '90 No. Gear Oil (26 L) — Xro', sizeSpec: '90 Gear Oil · 26 L', brand: 'Xro', sku: 'OIL-GR90-26L-XRO', category: 'Industrial Oil & Lubricants', stock: 2, threshold: 2, unit: 'buckets', cost: 6450.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 4 },
+
+        // Out of stock & Low stock items across other categories
+        { id: 'p-1', name: 'SKF 6205-2Z Deep Groove Ball Bearing', brand: 'SKF', sku: 'BRG-6205', category: 'Bearings', stock: 0, threshold: 10, unit: 'pcs', cost: 215.00, location: 'Bearing & Fastener Rack', supplierId: 'sup-2', orderQty: 25 },
+        { id: 'p-4', name: 'Diesel Generator Fuel Filter (Kirloskar Type)', brand: 'Kirloskar', sku: 'DG-FF01', category: 'Generator Parts', stock: 3, threshold: 6, unit: 'pcs', cost: 340.00, location: 'Main Counter', supplierId: 'sup-4', orderQty: 12 },
+
+        // Greases — Categorized by Pack Size / Grade & Sub-categorized by Company (Capson, Mega Star, etc.)
+        { id: 'p-grs-1', name: 'Capson Grease (500 g)', sizeSpec: '500 g (Half kg)', brand: 'Capson', sku: 'GRS-CAP-500G', category: 'Greases', stock: 16, threshold: 6, unit: 'jars', cost: 135.00, location: 'Main Counter', supplierId: 'sup-1', orderQty: 20 },
+        { id: 'p-grs-2', name: 'Capson Grease (1 kg)', sizeSpec: '1 kg', brand: 'Capson', sku: 'GRS-CAP-1K', category: 'Greases', stock: 14, threshold: 5, unit: 'jars', cost: 255.00, location: 'Main Counter', supplierId: 'sup-1', orderQty: 15 },
+        { id: 'p-grs-3', name: 'Capson Grease (2 kg)', sizeSpec: '2 kg', brand: 'Capson', sku: 'GRS-CAP-2K', category: 'Greases', stock: 8, threshold: 4, unit: 'jars', cost: 495.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 10 },
+        { id: 'p-grs-4', name: 'Capson Grease (5 kg)', sizeSpec: '5 kg', brand: 'Capson', sku: 'GRS-CAP-5K', category: 'Greases', stock: 6, threshold: 3, unit: 'buckets', cost: 1190.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 8 },
+        { id: 'p-grs-5', name: 'Capson Grease (10 kg)', sizeSpec: '10 kg', brand: 'Capson', sku: 'GRS-CAP-10K', category: 'Greases', stock: 4, threshold: 2, unit: 'buckets', cost: 2320.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 6 },
+        { id: 'p-grs-6', name: 'Chassis Grease (18 kg Bucket)', sizeSpec: 'Chassis · 18 kg Bucket', brand: 'Capson', sku: 'GRS-CHS-18K', category: 'Greases', stock: 3, threshold: 2, unit: 'buckets', cost: 3450.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 4 },
+        { id: 'p-grs-7', name: 'AP3 Grease (18 kg Bucket) — Mega Star', sizeSpec: 'AP3 · 18 kg Bucket', brand: 'Mega Star', sku: 'GRS-AP3-18K-MGS', category: 'Greases', stock: 3, threshold: 2, unit: 'buckets', cost: 3890.00, location: 'Oil & Drum Godown', supplierId: 'sup-1', orderQty: 4 },
+
+        // Bearings
+        { id: 'p-12', name: 'SKF 6306-2RS1 Ball Bearing', brand: 'SKF', sku: 'BRG-6306', category: 'Bearings', stock: 16, threshold: 6, unit: 'pcs', cost: 445.00, location: 'Bearing & Fastener Rack', supplierId: 'sup-2', orderQty: 15 },
+        { id: 'p-13', name: 'NBC 30207 Tapered Roller Bearing', brand: 'NBC', sku: 'BRG-30207', category: 'Bearings', stock: 12, threshold: 5, unit: 'pcs', cost: 390.00, location: 'Bearing & Fastener Rack', supplierId: 'sup-2', orderQty: 12 },
+        { id: 'p-14', name: 'UCP 205 Pillow Block Bearing Unit', brand: 'NBC', sku: 'BRG-UCP205', category: 'Bearings', stock: 14, threshold: 5, unit: 'pcs', cost: 520.00, location: 'Bearing & Fastener Rack', supplierId: 'sup-2', orderQty: 10 },
+
+        // Flour Mill (Chakki) Parts
+        { id: 'p-15', name: 'Flour Mill Main Shaft (Heavy Duty)', brand: 'Choyal', sku: 'CHK-SHF01', category: 'Flour Mill (Chakki) Parts', stock: 6, threshold: 3, unit: 'pcs', cost: 1180.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 5 },
+        { id: 'p-16', name: 'Chakki Brass Bush & Thrust Bearing Set', brand: 'Choyal', sku: 'CHK-BSH02', category: 'Flour Mill (Chakki) Parts', stock: 11, threshold: 4, unit: 'sets', cost: 480.00, location: 'Main Counter', supplierId: 'sup-2', orderQty: 10 },
+        { id: 'p-17', name: 'Flour Mill Jali / Sieve Screen (No. 4)', brand: 'Choyal', sku: 'CHK-JLI04', category: 'Flour Mill (Chakki) Parts', stock: 22, threshold: 8, unit: 'pcs', cost: 160.00, location: 'Heavy Spares Shelf', supplierId: 'sup-2', orderQty: 15 },
+
+        // Generator Parts
+        { id: 'p-18', name: 'DG Set Oil Filter Spin-On', brand: 'Kirloskar', sku: 'DG-OF02', category: 'Generator Parts', stock: 10, threshold: 4, unit: 'pcs', cost: 385.00, location: 'Main Counter', supplierId: 'sup-4', orderQty: 10 },
+        { id: 'p-19', name: 'AVR Voltage Regulator SX460', brand: 'Kirloskar', sku: 'DG-AVR460', category: 'Generator Parts', stock: 5, threshold: 2, unit: 'pcs', cost: 1450.00, location: 'Main Counter', supplierId: 'sup-4', orderQty: 4 },
+        { id: 'p-20', name: 'Generator Self-Starter Carbon Brush Set', brand: 'Kirloskar', sku: 'DG-CBN04', category: 'Generator Parts', stock: 15, threshold: 5, unit: 'sets', cost: 240.00, location: 'Main Counter', supplierId: 'sup-4', orderQty: 12 },
+
+        // Nuts, Bolts & Fasteners
+        { id: 'p-21', name: 'High-Tensile Hex Bolt & Nut M12x50mm (Box of 50)', sku: 'FST-M12X50', category: 'Nuts, Bolts & Fasteners', stock: 14, threshold: 5, unit: 'boxes', cost: 620.00, location: 'Bearing & Fastener Rack', supplierId: 'sup-3', orderQty: 10 },
+        { id: 'p-22', name: 'MS Spring Washer & Flat Washer Assortment (1 kg)', sku: 'FST-WSH1K', category: 'Nuts, Bolts & Fasteners', stock: 18.5, threshold: 5, unit: 'kg', cost: 145.00, location: 'Bearing & Fastener Rack', supplierId: 'sup-3', orderQty: 15 },
+        { id: 'p-23', name: 'Stud Bolt M16x100mm (Set of 10)', sku: 'FST-STD16', category: 'Nuts, Bolts & Fasteners', stock: 12, threshold: 4, unit: 'sets', cost: 360.00, location: 'Bearing & Fastener Rack', supplierId: 'sup-3', orderQty: 8 },
+        { id: 'p-24', name: 'Allen Cap Screw M8x30mm (Box of 100)', sku: 'FST-ALN08', category: 'Nuts, Bolts & Fasteners', stock: 9, threshold: 3, unit: 'boxes', cost: 410.00, location: 'Bearing & Fastener Rack', supplierId: 'sup-3', orderQty: 8 },
+
+        // Machine Spares
+        { id: 'p-26', name: 'Cast Iron V-Groove Pulley 6-Inch (Double Groove)', sku: 'PLY-CI6DG', category: 'Machine Spares', stock: 7, threshold: 3, unit: 'pcs', cost: 890.00, location: 'Heavy Spares Shelf', supplierId: 'sup-3', orderQty: 6 },
+        { id: 'p-27', name: 'Industrial Oil Seal 35x52x8mm', sku: 'SEL-35528', category: 'Machine Spares', stock: 28, threshold: 10, unit: 'pcs', cost: 65.00, location: 'Bearing & Fastener Rack', supplierId: 'sup-2', orderQty: 25 }
+      ],
+      history: [
+        { id: 'h-1', productId: 'p-em-1', productName: '16*3*40mm SP — Choyal', unit: 'pairs', delta: -1, newStock: 2, note: 'Removed, now 2 pairs on hand · Pipariya Mandi Chakki customer', timestamp: Date.now() - 2 * 3600 * 1000 },
+        { id: 'h-2', productId: 'p-6', productName: 'Castrol CRB Plus 15W40 Diesel Oil (7.5L)', unit: 'cans', delta: 6, newStock: 9, note: 'Restocked, now 9 cans on hand · Central India Lubricants Agency', timestamp: Date.now() - 4 * 3600 * 1000 },
+        { id: 'h-3', productId: 'p-em-11', productName: '14*3*30mm — Sky', unit: 'pairs', delta: -1, newStock: 2, note: 'Removed, now 2 pairs on hand · Storefront sale', timestamp: Date.now() - 6 * 3600 * 1000 },
+        { id: 'h-4', productId: 'p-1', productName: 'SKF 6205-2Z Deep Groove Ball Bearing', unit: 'pcs', delta: -4, newStock: 0, note: 'Removed, now 0 pcs on hand · Storefront sale (Chakki repair)', timestamp: Date.now() - 19 * 3600 * 1000 },
+        { id: 'h-5', productId: 'p-21', productName: 'High-Tensile Hex Bolt & Nut M12x50mm (Box of 50)', unit: 'boxes', delta: 10, newStock: 14, note: 'Restocked, now 14 boxes on hand · Narmada Industrial Hardware', timestamp: Date.now() - 26 * 3600 * 1000 }
+      ]
+    };
+
+    let state = null;
+    let currentRoute = 'products';
+    let productFilter = 'all'; // 'all' | 'low' | 'out'
+    let productSearch = '';
+    let productCategoryFilter = 'Greases';
+    let productSizeFilter = 'All';
+    let productBrandFilter = 'All';
+    let stocktakeCounts = {};
+    let toastTimeout = null;
+
+    /**
+     * Load & Persist State (Real-Time Multi-Device Cloud Sync + Offline Cache)
+     */
+    function getSharedStoreDocRef() {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'store_state', 'national_auto_store_main');
+    }
+
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.products)) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Error reading local cache:', e);
+      }
+      return null;
+    }
+
+    function writeLocalCache(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        console.warn('Error writing local cache:', e);
+      }
+    }
+
+    async function pushStateToCloud() {
+      if (!db || !currentUser || isApplyingRemote) return;
+      try {
+        const docRef = getSharedStoreDocRef();
+        await setDoc(docRef, {
+          payload: JSON.stringify(state),
+          updatedAt: Date.now(),
+          updatedBy: currentUser.uid
+        });
+      } catch (err) {
+        console.error('Cloud sync write failed:', err);
+      }
+    }
+
+    function saveState() {
+      writeLocalCache(state);
+      if (cloudSyncMode === 'live' && db && currentUser && !isApplyingRemote) {
+        if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
+        saveDebounceTimer = setTimeout(() => {
+          pushStateToCloud();
+        }, 180);
+      }
+    }
+
+    async function initAppWithCloudSync() {
+      const cached = loadLocalCache();
+      state = cached || JSON.parse(JSON.stringify(DEFAULT_DATA));
+      renderApp();
+      updateSyncIndicators();
+
+      try {
+        // Your Firebase Web App config for Vercel multi-device sync:
+        const VERCEL_FIREBASE_CONFIG = {
+          apiKey: "AIzaSyClPukRTrwTjlVCKP53cBY1qXy4_fAo5Cg",
+          authDomain: "national-auto-store-st0ck.firebaseapp.com",
+          projectId: "national-auto-store-st0ck",
+          storageBucket: "national-auto-store-st0ck.firebasestorage.app",
+          messagingSenderId: "731984264126",
+          appId: "1:731984264126:web:823dd91ae24cf2e50457ef",
+          measurementId: "G-86BL37Z86T"
+        };
+
+        const rawConfig =
+          typeof __firebase_config !== 'undefined' && __firebase_config
+            ? JSON.parse(__firebase_config)
+            : VERCEL_FIREBASE_CONFIG;
+
+        if (!rawConfig) {
+          cloudSyncMode = 'local';
+          updateSyncIndicators();
+          return;
+        }
+
+        const app = initializeApp(rawConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) {
+          cloudSyncMode = 'local';
+          updateSyncIndicators();
+          return;
+        }
+
+        const docRef = getSharedStoreDocRef();
+        const initialSnap = await getDoc(docRef);
+
+        if (!initialSnap.exists()) {
+          await setDoc(docRef, {
+            payload: JSON.stringify(state),
+            updatedAt: Date.now(),
+            updatedBy: currentUser.uid
+          });
+        }
+
+        unsubscribeCloud = onSnapshot(
+          docRef,
+          (snapshot) => {
+            cloudSyncMode = 'live';
+            updateSyncIndicators();
+            if (snapshot.exists()) {
+              const data = snapshot.data();
+              if (data && data.payload) {
+                try {
+                  const remoteState = JSON.parse(data.payload);
+                  isApplyingRemote = true;
+                  state = remoteState;
+                  writeLocalCache(state);
+                  renderApp();
+                } catch (parseErr) {
+                  console.error('Error parsing remote state:', parseErr);
+                } finally {
+                  isApplyingRemote = false;
+                }
+              }
+            }
+          },
+          (error) => {
+            console.error('Cloud listener error:', error);
+            cloudSyncMode = 'local';
+            updateSyncIndicators();
+          }
+        );
+      } catch (err) {
+        console.error('Cloud initialization fallback to local:', err);
+        cloudSyncMode = 'local';
+        updateSyncIndicators();
+      }
+    }
+
+    /**
+     * Utilities
+     */
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatCurrency(val) {
+      const num = Number(val) || 0;
+      const sym = state.settings.currency || '₹';
+      const locale = sym === '₹' ? 'en-IN' : 'en-US';
+      return `${sym}${num.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function formatNumber(val) {
+      const num = Number(val) || 0;
+      return Number.isInteger(num) ? num.toString() : num.toFixed(2).replace(/\.?0+$/, '');
+    }
+
+    function timeAgo(ts) {
+      const diffSec = Math.max(1, Math.floor((Date.now() - ts) / 1000));
+      if (diffSec < 60) return 'just now';
+      const mins = Math.floor(diffSec / 60);
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      const days = Math.floor(hrs / 24);
+      return `${days}d ago`;
+    }
+
+    function getGreetingSubtitle() {
+      const now = new Date();
+      const hr = now.getHours();
+      const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+      const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+      return `${greet}. ${dateStr}.`;
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const text = document.getElementById('toast-message');
+      text.textContent = msg;
+      container.classList.remove('opacity-0', 'translate-y-2');
+      container.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        container.classList.add('opacity-0', 'translate-y-2');
+        container.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    /**
+     * Computed Inventory Metrics
+     */
+    function getMetrics() {
+      const products = state.products;
+      const totalProducts = products.length;
+      const totalUnits = products.reduce((sum, p) => sum + (Number(p.stock) || 0), 0);
+      const measuredCount = products.filter((p) => ['kg', 'liters'].includes(p.unit)).length;
+      const stockValue = products.reduce((sum, p) => sum + (Number(p.stock) || 0) * (Number(p.cost) || 0), 0);
+
+      const outOfStock = products.filter((p) => Number(p.stock) <= 0);
+      const lowStock = products.filter((p) => Number(p.stock) > 0 && Number(p.stock) <= Number(p.threshold));
+      const attentionList = [...outOfStock, ...lowStock];
+
+      return {
+        totalProducts,
+        totalUnits,
+        measuredCount,
+        stockValue,
+        outOfStock,
+        lowStock,
+        attentionList
+      };
+    }
+
+    /**
+     * Navigation & Sidebar Rendering
+     */
+    const NAV_ITEMS = [
+      {
+        id: 'overview',
+        label: 'Overview',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`
+      },
+      {
+        id: 'products',
+        label: 'Products',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>`
+      },
+      {
+        id: 'takeout',
+        label: 'Take out',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>`
+      },
+      {
+        id: 'reorder',
+        label: 'Reorder',
+        badge: true,
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>`
+      },
+      {
+        id: 'stocktake',
+        label: 'Stocktake',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>`
+      },
+      {
+        id: 'history',
+        label: 'History',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
+      },
+      {
+        id: 'reports',
+        label: 'Reports',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>`
+      },
+      {
+        id: 'locations',
+        label: 'Locations',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>`
+      },
+      {
+        id: 'suppliers',
+        label: 'Suppliers',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>`
+      },
+      {
+        id: 'settings',
+        label: 'Settings',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>`
+      }
+    ];
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('mobile-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function navigate(route, filterOpt = null) {
+      currentRoute = route;
+      if (filterOpt) {
+        productFilter = filterOpt;
+      } else if (route !== 'products') {
+        productFilter = 'all';
+      }
+      toggleMobileSidebar(false);
+      renderApp();
+    }
+
+    function renderSidebar() {
+      const { attentionList } = getMetrics();
+      const attentionCount = attentionList.length;
+
+      document.getElementById('sidebar-app-title').textContent = state.settings.storeName || 'National Auto Store';
+      document.getElementById('mobile-app-title').textContent = state.settings.storeName || 'National Auto Store';
+
+      const navEl = document.getElementById('sidebar-nav');
+      navEl.innerHTML = NAV_ITEMS.map((item) => {
+        const isActive = currentRoute === item.id;
+        const rowClass = isActive
+          ? 'bg-[#FDF0E8] text-[#D95812] font-semibold'
+          : 'text-zinc-600 hover:bg-black/[0.035] hover:text-zinc-900 font-medium';
+        const iconClass = isActive ? 'text-[#F36C21]' : 'text-zinc-500';
+        const badgeHTML =
+          item.badge && attentionCount > 0
+            ? `<span class="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#DC2626] text-white text-[11px] font-bold">${attentionCount}</span>`
+            : '';
+
+        return `
+          <button onclick="navigate('${item.id}')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] transition cursor-pointer ${rowClass}">
+            <span class="${iconClass} shrink-0">${item.icon}</span>
+            <span class="truncate">${item.label}</span>
+            ${badgeHTML}
+          </button>
+        `;
+      }).join('');
+
+      // Update sample data banner
+      const bannerText = document.getElementById('sample-banner-text');
+      const bannerAction = document.getElementById('sample-banner-action');
+      if (state.isSampleData) {
+        bannerText.textContent = 'Sample data: explore freely, nothing here is yours';
+        bannerAction.textContent = 'Start fresh';
+      } else {
+        bannerText.textContent = 'Workspace active: all changes are saved automatically in your browser';
+        bannerAction.textContent = 'Load sample data';
+      }
+    }
+
+    function handleSampleBannerAction() {
+      if (state.isSampleData) {
+        openConfirm(
+          'Start with a clean slate?',
+          'This will clear the pre-loaded sample products and activity history so you can enter your own inventory.',
+          'Start fresh',
+          () => {
+            state.isSampleData = false;
+            state.products = [];
+            state.history = [];
+            saveState();
+            renderApp();
+            showToast('Workspace cleared. Ready for your own products!');
+          }
+        );
+      } else {
+        openConfirm(
+          'Restore sample inventory?',
+          'This will reload the demo products, suppliers, and recent activity logs.',
+          'Load sample data',
+          () => {
+            state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            saveState();
+            renderApp();
+            showToast('Sample data loaded.');
+          }
+        );
+      }
+    }
+
+    /**
+     * Master Render Router
+     */
+    function renderApp() {
+      renderSidebar();
+      const container = document.getElementById('main-view');
+
+      switch (currentRoute) {
+        case 'overview':
+          container.innerHTML = renderOverviewView();
+          break;
+        case 'products':
+          container.innerHTML = renderProductsView();
+          break;
+        case 'takeout':
+          container.innerHTML = renderTakeoutView();
+          break;
+        case 'reorder':
+          container.innerHTML = renderReorderView();
+          break;
+        case 'stocktake':
+          container.innerHTML = renderStocktakeView();
+          break;
+        case 'history':
+          container.innerHTML = renderHistoryView();
+          break;
+        case 'reports':
+          container.innerHTML = renderReportsView();
+          break;
+        case 'locations':
+          container.innerHTML = renderLocationsView();
+          break;
+        case 'suppliers':
+          container.innerHTML = renderSuppliersView();
+          break;
+        case 'settings':
+          container.innerHTML = renderSettingsView();
+          break;
+        default:
+          container.innerHTML = renderOverviewView();
+      }
+    }
+
+    /**
+     * ==================== VIEW 1: OVERVIEW (Exact Match to Screenshot) ====================
+     */
+    function renderOverviewView() {
+      const m = getMetrics();
+      const attentionCount = m.attentionList.length;
+
+      // Needs attention rows
+      const attentionHTML =
+        attentionCount === 0
+          ? `<div class="bg-white border border-[#EBEAE4] rounded-xl p-8 text-center">
+              <p class="text-sm font-semibold text-zinc-900">All products are stocked above threshold</p>
+              <p class="text-xs text-zinc-500 mt-1">Nothing requires immediate restocking right now.</p>
+            </div>`
+          : `<div class="bg-white border border-[#EBEAE4] rounded-xl divide-y divide-[#F0EFEA] overflow-hidden">
+              ${m.attentionList
+                .map((p) => {
+                  const isOut = Number(p.stock) <= 0;
+                  const iconBadge = isOut
+                    ? `<div class="w-9 h-9 rounded-lg bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                          <circle cx="12" cy="12" r="9" />
+                          <path stroke-linecap="round" d="M12 8v4m0 4h.01" />
+                        </svg>
+                      </div>`
+                    : `<div class="w-9 h-9 rounded-lg bg-[#FDF0E8] text-[#B45309] flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                      </div>`;
+                  const statusLabel = isOut ? 'Out of stock' : 'Low stock';
+                  return `
+                    <div class="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAF9F6]/70 transition">
+                      <div class="flex items-center gap-3.5 min-w-0">
+                        ${iconBadge}
+                        <div class="min-w-0">
+                          <p class="text-[14px] font-semibold text-zinc-900 truncate">${escapeHTML(p.name)}</p>
+                          <p class="text-[12.5px] text-zinc-500 mt-0.5 truncate">
+                            ${statusLabel} &middot; ${escapeHTML(p.location)} &middot; <span class="font-mono text-[12px]">${escapeHTML(p.sku)}</span>
+                          </p>
+                        </div>
+                      </div>
+                      <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-12 sm:pl-0">
+                        <div class="inline-flex items-center bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg p-0.5">
+                          <button type="button" onclick="quickAdjust('${p.id}', -1)" ${Number(p.stock) <= 0 ? 'disabled' : ''} title="Decrease stock" class="w-7 h-7 rounded-md hover:bg-white active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-zinc-700 font-bold flex items-center justify-center transition cursor-pointer select-none">&minus;</button>
+                          <span class="min-w-[78px] px-2 text-center text-[13px] font-semibold text-zinc-900 tabular-nums">${formatNumber(p.stock)} <span class="text-[11px] font-normal text-zinc-500">${escapeHTML(p.unit)}</span></span>
+                          <button type="button" onclick="quickAdjust('${p.id}', 1)" title="Increase stock" class="w-7 h-7 rounded-md hover:bg-white active:scale-95 text-zinc-700 font-bold flex items-center justify-center transition cursor-pointer select-none">+</button>
+                        </div>
+                        <button type="button" onclick="openRestockModal('${p.id}')" class="px-3.5 py-1.5 bg-white hover:bg-zinc-50 active:scale-[0.98] text-zinc-800 text-[13px] font-medium border border-[#E2E0D8] rounded-lg shadow-2xs transition cursor-pointer">
+                          Restock
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>`;
+
+      // Recent activity rows
+      const recentLogs = state.history.slice(0, 6);
+      const activityHTML =
+        recentLogs.length === 0
+          ? `<div class="bg-white border border-[#EBEAE4] rounded-xl p-6 text-center text-xs text-zinc-500">No activity logged yet.</div>`
+          : `<div class="bg-white border border-[#EBEAE4] rounded-xl divide-y divide-[#F0EFEA] overflow-hidden">
+              ${recentLogs
+                .map((log) => {
+                  const isPositive = Number(log.delta) >= 0;
+                  const deltaFormatted = isPositive ? `+${formatNumber(log.delta)}` : `${formatNumber(log.delta)}`;
+                  const deltaColor = isPositive ? 'text-[#16A34A]' : 'text-[#DC2626]';
+                  return `
+                    <div class="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#FAF9F6]/70 transition">
+                      <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="w-9 h-9 rounded-lg bg-[#F3F2EE] text-zinc-500 flex items-center justify-center shrink-0">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                          </svg>
+                        </div>
+                        <div class="min-w-0">
+                          <p class="text-[14px] font-semibold text-zinc-900 truncate">${escapeHTML(log.productName)}</p>
+                          <p class="text-[12.5px] text-zinc-500 mt-0.5 truncate">${escapeHTML(log.note)}</p>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-3 shrink-0">
+                        <span class="text-[13.5px] font-bold ${deltaColor}">${deltaFormatted}</span>
+                        <span class="text-xs text-zinc-400 min-w-[44px] text-right">${timeAgo(log.timestamp)}</span>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>`;
+
+      return `
+        <div>
+          <!-- Page Title & Greeting -->
+          <div class="mb-6">
+            <h1 class="text-[28px] font-bold tracking-tight text-zinc-900 leading-tight">Overview</h1>
+            <p class="text-[13.5px] text-zinc-500 mt-1">${getGreetingSubtitle()}</p>
+          </div>
+
+          <!-- 4 KPI Summary Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 mb-8">
+            <!-- Card 1: Products -->
+            <div onclick="navigate('products', 'all')" class="bg-white border border-[#EBEAE4] hover:border-zinc-300 rounded-xl p-4.5 p-5 transition cursor-pointer">
+              <div class="flex items-center gap-1.5 text-zinc-500 text-[12.5px] font-medium">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                </svg>
+                <span>Products</span>
+              </div>
+              <div class="text-[28px] font-bold text-zinc-900 mt-2 leading-none">${m.totalProducts}</div>
+              <p class="text-[12px] text-zinc-500 mt-2.5">${formatNumber(m.totalUnits)} units on hand &middot; ${m.measuredCount} measured</p>
+            </div>
+
+            <!-- Card 2: Stock value -->
+            <div onclick="navigate('reports')" class="bg-white border border-[#EBEAE4] hover:border-zinc-300 rounded-xl p-5 transition cursor-pointer">
+              <div class="flex items-center gap-1.5 text-zinc-500 text-[12.5px] font-medium">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="8" r="4"/><circle cx="8" cy="15" r="4"/><circle cx="16" cy="15" r="4"/>
+                </svg>
+                <span>Stock value</span>
+              </div>
+              <div class="text-[28px] font-bold text-zinc-900 mt-2 leading-none">${formatCurrency(m.stockValue)}</div>
+              <p class="text-[12px] text-zinc-500 mt-2.5">At purchase cost</p>
+            </div>
+
+            <!-- Card 3: Low stock -->
+            <div onclick="navigate('products', 'low')" class="bg-white border border-[#B45309]/50 hover:border-[#B45309] rounded-xl p-5 transition cursor-pointer">
+              <div class="flex items-center gap-1.5 text-zinc-600 text-[12.5px] font-medium">
+                <svg class="w-3.5 h-3.5 text-[#B45309]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <span>Low stock</span>
+              </div>
+              <div class="text-[28px] font-bold text-[#9A5B25] mt-2 leading-none">${m.lowStock.length}</div>
+              <p class="text-[12px] text-zinc-500 mt-2.5">At or below threshold</p>
+            </div>
+
+            <!-- Card 4: Out of stock -->
+            <div onclick="navigate('products', 'out')" class="bg-white border border-[#DC2626]/50 hover:border-[#DC2626] rounded-xl p-5 transition cursor-pointer">
+              <div class="flex items-center gap-1.5 text-zinc-600 text-[12.5px] font-medium">
+                <svg class="w-3.5 h-3.5 text-[#DC2626]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path stroke-linecap="round" d="M12 8v4m0 4h.01" />
+                </svg>
+                <span>Out of stock</span>
+              </div>
+              <div class="text-[28px] font-bold text-[#DC2626] mt-2 leading-none">${m.outOfStock.length}</div>
+              <p class="text-[12px] text-zinc-500 mt-2.5">Restock needed</p>
+            </div>
+          </div>
+
+          <!-- Needs Attention Section -->
+          <div class="mb-8">
+            <div class="flex items-center gap-2.5 mb-3">
+              <h2 class="text-[15.5px] font-bold text-zinc-900">Needs attention</h2>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FDF0E8] text-[#B45309] text-xs font-bold">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#D95812]"></span>
+                ${attentionCount}
+              </span>
+            </div>
+            ${attentionHTML}
+          </div>
+
+          <!-- Recent Activity Section -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-[15.5px] font-bold text-zinc-900">Recent activity</h2>
+              <button onclick="navigate('history')" class="text-xs font-semibold text-zinc-500 hover:text-zinc-900 cursor-pointer">View all</button>
+            </div>
+            ${activityHTML}
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * ==================== VIEW 2: PRODUCTS CATALOG ====================
+     */
+    function renderProductsView() {
+      const allCategories = Array.from(new Set(state.products.map((p) => p.category)));
+      const categories = ['All', ...allCategories];
+
+      // Build category summary stats
+      const categoryStats = allCategories.map((cat) => {
+        const items = state.products.filter((p) => p.category === cat);
+        const totalUnits = items.reduce((s, p) => s + (Number(p.stock) || 0), 0);
+        const totalValue = items.reduce((s, p) => s + (Number(p.stock) || 0) * (Number(p.cost) || 0), 0);
+        const alertCount = items.filter((p) => Number(p.stock) <= Number(p.threshold)).length;
+        return { name: cat, count: items.length, totalUnits, totalValue, alertCount };
+      });
+
+      // Sub-category breakdown (Sizes & Company Brands) for selected category
+      const categoryPool =
+        productCategoryFilter === 'All'
+          ? state.products
+          : state.products.filter((p) => p.category === productCategoryFilter);
+
+      const availableSizes = Array.from(new Set(categoryPool.map((p) => p.sizeSpec).filter(Boolean)));
+      const availableBrands = Array.from(new Set(categoryPool.map((p) => p.brand).filter(Boolean)));
+
+      if (productSizeFilter !== 'All' && !availableSizes.includes(productSizeFilter)) {
+        productSizeFilter = 'All';
+      }
+      if (productBrandFilter !== 'All' && !availableBrands.includes(productBrandFilter)) {
+        productBrandFilter = 'All';
+      }
+
+      const sizeCardsHTML =
+        availableSizes.length > 0
+          ? `
+            <div class="mb-4">
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">1. ${productCategoryFilter === 'V-Belts' ? 'V-Belt Sections' : 'Size Categories'} (${escapeHTML(productCategoryFilter)})</h2>
+                ${productSizeFilter !== 'All' ? `<button type="button" onclick="productSizeFilter = 'All'; renderApp()" class="text-xs font-semibold text-[#D95812] hover:underline cursor-pointer">Show all</button>` : ''}
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                <button
+                  type="button"
+                  onclick="productSizeFilter = 'All'; renderApp()"
+                  class="text-left p-3 rounded-xl border transition cursor-pointer ${
+                    productSizeFilter === 'All'
+                      ? 'bg-zinc-900 text-white border-zinc-900'
+                      : 'bg-white text-zinc-800 border-[#EBEAE4] hover:border-zinc-300'
+                  }"
+                >
+                  <span class="block text-[11px] font-medium ${productSizeFilter === 'All' ? 'text-zinc-300' : 'text-zinc-500'}">${productCategoryFilter === 'V-Belts' ? 'All Sections' : 'All Sizes'}</span>
+                  <span class="block text-base font-bold mt-1">${formatNumber(categoryPool.reduce((s, p) => s + (Number(p.stock) || 0), 0))} <span class="text-xs font-normal opacity-80">${productCategoryFilter === 'V-Belts' ? 'pcs' : 'pairs'}</span></span>
+                </button>
+                ${availableSizes
+                  .map((sz) => {
+                    const szItems = categoryPool.filter((p) => p.sizeSpec === sz);
+                    const unitName = szItems[0]?.unit || 'pcs';
+                    const pairCount = szItems.reduce((s, p) => s + (Number(p.stock) || 0), 0);
+                    const isSel = productSizeFilter === sz;
+                    return `
+                      <button
+                        type="button"
+                        onclick="productSizeFilter = '${escapeHTML(sz)}'; renderApp()"
+                        class="text-left p-3 rounded-xl border transition cursor-pointer ${
+                          isSel
+                            ? 'bg-[#FDF0E8] border-[#F36C21] shadow-2xs'
+                            : 'bg-white border-[#EBEAE4] hover:border-zinc-300'
+                        }"
+                      >
+                        <span class="block text-[12.5px] font-bold font-mono ${isSel ? 'text-[#D95812]' : 'text-zinc-900'} truncate" title="${escapeHTML(sz)}">${escapeHTML(sz)}</span>
+                        <span class="block text-sm font-bold text-zinc-800 mt-1">${formatNumber(pairCount)} <span class="text-xs font-normal text-zinc-500">${escapeHTML(unitName)}</span></span>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          `
+          : '';
+
+      const brandCardsHTML =
+        availableBrands.length > 0
+          ? `
+            <div class="mb-4">
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-500">2. Sub-Category by Company / Brand</h2>
+                ${productBrandFilter !== 'All' ? `<button type="button" onclick="productBrandFilter = 'All'; renderApp()" class="text-xs font-semibold text-[#D95812] hover:underline cursor-pointer">Show all brands</button>` : ''}
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onclick="productBrandFilter = 'All'; renderApp()"
+                  class="px-3.5 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                    productBrandFilter === 'All'
+                      ? 'bg-zinc-900 text-white border-zinc-900'
+                      : 'bg-white text-zinc-700 border-[#EBEAE4] hover:border-zinc-300'
+                  }"
+                >
+                  All Companies (${formatNumber(
+                    categoryPool
+                      .filter((p) => productSizeFilter === 'All' || p.sizeSpec === productSizeFilter)
+                      .reduce((s, p) => s + (Number(p.stock) || 0), 0)
+                  )})
+                </button>
+                ${availableBrands
+                  .map((br) => {
+                    const brItems = categoryPool.filter(
+                      (p) =>
+                        p.brand === br &&
+                        (productSizeFilter === 'All' || p.sizeSpec === productSizeFilter)
+                    );
+                    const brStock = brItems.reduce((s, p) => s + (Number(p.stock) || 0), 0);
+                    const isSel = productBrandFilter === br;
+                    return `
+                      <button
+                        type="button"
+                        onclick="productBrandFilter = '${escapeHTML(br)}'; renderApp()"
+                        class="px-3.5 py-2 rounded-xl border text-xs font-semibold transition flex items-center gap-2 cursor-pointer ${
+                          isSel
+                            ? 'bg-[#FDF0E8] text-[#D95812] border-[#F36C21]'
+                            : 'bg-white text-zinc-800 border-[#EBEAE4] hover:border-zinc-300'
+                        }"
+                      >
+                        <span>${escapeHTML(br)}</span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[11px] font-bold ${isSel ? 'bg-[#F36C21] text-white' : 'bg-[#FAF9F6] text-zinc-600'}">${formatNumber(brStock)}</span>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          `
+          : '';
+
+      const filtered = state.products.filter((p) => {
+        const isOut = Number(p.stock) <= 0;
+        const isLow = !isOut && Number(p.stock) <= Number(p.threshold);
+
+        if (productFilter === 'out' && !isOut) return false;
+        if (productFilter === 'low' && !isLow) return false;
+        if (productCategoryFilter !== 'All' && p.category !== productCategoryFilter) return false;
+        if (productSizeFilter !== 'All' && p.sizeSpec !== productSizeFilter) return false;
+        if (productBrandFilter !== 'All' && p.brand !== productBrandFilter) return false;
+
+        if (productSearch.trim() !== '') {
+          const q = productSearch.toLowerCase();
+          const match =
+            p.name.toLowerCase().includes(q) ||
+            p.sku.toLowerCase().includes(q) ||
+            (p.brand && p.brand.toLowerCase().includes(q)) ||
+            (p.sizeSpec && p.sizeSpec.toLowerCase().includes(q)) ||
+            p.location.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q);
+          if (!match) return false;
+        }
+        return true;
+      });
+
+      return `
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div>
+              <h1 class="text-[28px] font-bold tracking-tight text-zinc-900 leading-tight">Products by Category</h1>
+              <p class="text-[13.5px] text-zinc-500 mt-1">Browse National Auto Store inventory organized by category, size spec, and company brand.</p>
+            </div>
+            <button onclick="openProductModal()" class="self-start sm:self-auto px-4 py-2.5 bg-[#F36C21] hover:bg-[#D95812] text-white text-sm font-semibold rounded-lg shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+              <span>+ New product</span>
+            </button>
+          </div>
+
+          <!-- Category Directory Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+            <button
+              type="button"
+              onclick="productCategoryFilter = 'All'; productSizeFilter = 'All'; productBrandFilter = 'All'; renderApp()"
+              class="text-left p-3.5 rounded-xl border transition cursor-pointer ${
+                productCategoryFilter === 'All'
+                  ? 'bg-[#FDF0E8] border-[#F36C21] shadow-2xs'
+                  : 'bg-white border-[#EBEAE4] hover:border-zinc-300'
+              }"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider ${productCategoryFilter === 'All' ? 'text-[#D95812]' : 'text-zinc-500'}">All Categories</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full ${productCategoryFilter === 'All' ? 'bg-[#F36C21] text-white' : 'bg-zinc-100 text-zinc-700'}">${state.products.length}</span>
+              </div>
+              <p class="text-sm font-bold text-zinc-900 mt-2">Complete Store Catalog</p>
+              <p class="text-[11.5px] text-zinc-500 mt-0.5">${allCategories.length} active part groups</p>
+            </button>
+
+            ${categoryStats
+              .map((cat) => {
+                const isSelected = productCategoryFilter === cat.name;
+                return `
+                  <button
+                    type="button"
+                    onclick="productCategoryFilter = '${escapeHTML(cat.name)}'; productSizeFilter = 'All'; productBrandFilter = 'All'; renderApp()"
+                    class="text-left p-3.5 rounded-xl border transition cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#FDF0E8] border-[#F36C21] shadow-2xs'
+                        : 'bg-white border-[#EBEAE4] hover:border-zinc-300'
+                    }"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-semibold ${isSelected ? 'text-[#D95812]' : 'text-zinc-500'}">${cat.count} item${cat.count === 1 ? '' : 's'}</span>
+                      ${
+                        cat.alertCount > 0
+                          ? `<span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#DC2626]">${cat.alertCount} alert</span>`
+                          : `<span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">OK</span>`
+                      }
+                    </div>
+                    <p class="text-[13.5px] font-bold text-zinc-900 mt-1.5 truncate" title="${escapeHTML(cat.name)}">${escapeHTML(cat.name)}</p>
+                    <p class="text-[11.5px] text-zinc-500 mt-0.5">${formatNumber(cat.totalUnits)} units &middot; ${formatCurrency(cat.totalValue)}</p>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+
+          <!-- Size & Company Brand Sub-Categories -->
+          ${sizeCardsHTML}
+          ${brandCardsHTML}
+
+          <!-- Search & Status Filter Bar -->
+          <div class="bg-white border border-[#EBEAE4] rounded-xl p-3.5 mb-4 space-y-3">
+            <div class="flex flex-col md:flex-row gap-3">
+              <div class="relative flex-1">
+                <svg class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                </svg>
+                <input
+                  type="text"
+                  value="${escapeHTML(productSearch)}"
+                  oninput="productSearch = this.value; renderApp()"
+                  placeholder="Filter by size (e.g. 16*3*40mm), company (Choyal, Sky, Royal Gold), or SKU..."
+                  class="w-full pl-9 pr-3 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]"
+                />
+              </div>
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+                ${[
+                  { id: 'all', label: 'All' },
+                  { id: 'low', label: 'Low stock' },
+                  { id: 'out', label: 'Out of stock' }
+                ]
+                  .map(
+                    (tab) => `
+                    <button
+                      onclick="productFilter = '${tab.id}'; renderApp()"
+                      class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                        productFilter === tab.id
+                          ? 'bg-[#FDF0E8] text-[#D95812] border border-[#F6D8C6]'
+                          : 'bg-[#FAF9F6] text-zinc-600 hover:bg-zinc-100 border border-transparent'
+                      }"
+                    >
+                      ${tab.label}
+                    </button>
+                  `
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <!-- Category Pills -->
+            <div class="flex items-center gap-1.5 overflow-x-auto pt-1 border-t border-[#F2F1EC]">
+              ${categories
+                .map(
+                  (cat) => `
+                  <button
+                    onclick="productCategoryFilter = '${escapeHTML(cat)}'; productSizeFilter = 'All'; productBrandFilter = 'All'; renderApp()"
+                    class="px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                      productCategoryFilter === cat
+                        ? 'bg-zinc-900 text-white'
+                        : 'text-zinc-600 hover:bg-[#FAF9F6]'
+                    }"
+                  >
+                    ${escapeHTML(cat)}
+                  </button>
+                `
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <!-- Products Table (Desktop) & Cards (Mobile) -->
+          <div class="bg-white border border-[#EBEAE4] rounded-xl overflow-hidden">
+            <!-- Mobile Card List (< md) -->
+            <div class="md:hidden divide-y divide-[#F0EFEA]">
+              ${
+                filtered.length === 0
+                  ? `<div class="py-10 px-4 text-center text-zinc-500 text-sm">No products match your filters.</div>`
+                  : filtered
+                      .map((p) => {
+                        const isOut = Number(p.stock) <= 0;
+                        const isLow = !isOut && Number(p.stock) <= Number(p.threshold);
+                        const statusPill = isOut
+                          ? `<span class="inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#FEE2E2] text-[#DC2626]">Out of stock</span>`
+                          : isLow
+                          ? `<span class="inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#FDF0E8] text-[#B45309]">Low stock</span>`
+                          : `<span class="inline-flex px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700">In stock</span>`;
+                        const brandBadge = p.brand
+                          ? `<span class="inline-flex px-1.5 py-0.5 rounded bg-[#FDF0E8] text-[#D95812] text-[10.5px] font-semibold">${escapeHTML(p.brand)}</span>`
+                          : '';
+
+                        return `
+                          <div class="p-4 space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                              <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                  <p class="font-semibold text-sm text-zinc-900 leading-snug">${escapeHTML(p.name)}</p>
+                                  ${brandBadge}
+                                </div>
+                                <p class="text-xs text-zinc-500 font-mono mt-0.5">${escapeHTML(p.sku)} &middot; <span class="font-sans">${escapeHTML(p.location)}</span></p>
+                              </div>
+                              <div class="shrink-0">${statusPill}</div>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 pt-1">
+                              <div class="inline-flex items-center bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg p-0.5">
+                                <button type="button" onclick="quickAdjust('${p.id}', -1)" ${Number(p.stock) <= 0 ? 'disabled' : ''} class="w-8 h-8 rounded-md hover:bg-white active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-zinc-700 font-bold flex items-center justify-center transition cursor-pointer select-none">&minus;</button>
+                                <span class="min-w-[78px] px-2 text-center text-sm font-semibold text-zinc-900 tabular-nums">${formatNumber(p.stock)} <span class="text-xs font-normal text-zinc-500">${escapeHTML(p.unit)}</span></span>
+                                <button type="button" onclick="quickAdjust('${p.id}', 1)" class="w-8 h-8 rounded-md hover:bg-white active:scale-95 text-zinc-700 font-bold flex items-center justify-center transition cursor-pointer select-none">+</button>
+                              </div>
+                              <div class="flex items-center gap-3 text-xs">
+                                <button type="button" onclick="openRestockModal('${p.id}')" class="font-semibold text-[#D95812] hover:underline cursor-pointer">Restock</button>
+                                <button type="button" onclick="openProductModal('${p.id}')" class="font-medium text-zinc-600 hover:text-zinc-900 cursor-pointer">Edit</button>
+                                <button type="button" onclick="deleteProduct('${p.id}')" class="font-medium text-zinc-400 hover:text-[#DC2626] cursor-pointer">Delete</button>
+                              </div>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('')
+              }
+            </div>
+
+            <!-- Desktop Table (>= md) -->
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-[#EBEAE4] bg-[#FAF9F6] text-[11.5px] font-semibold uppercase tracking-wider text-zinc-500">
+                    <th class="py-3 px-4">Product &amp; Size</th>
+                    <th class="py-3 px-4">Company</th>
+                    <th class="py-3 px-4">Location</th>
+                    <th class="py-3 px-4">Unit Cost</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4 text-right">On Hand</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#F0EFEA] text-sm">
+                  ${
+                    filtered.length === 0
+                      ? `<tr><td colspan="7" class="py-10 text-center text-zinc-500 text-sm">No products match your filters.</td></tr>`
+                      : filtered
+                          .map((p) => {
+                            const isOut = Number(p.stock) <= 0;
+                            const isLow = !isOut && Number(p.stock) <= Number(p.threshold);
+                            const statusPill = isOut
+                              ? `<span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-[#FEE2E2] text-[#DC2626]">Out of stock</span>`
+                              : isLow
+                              ? `<span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-[#FDF0E8] text-[#B45309]">Low stock</span>`
+                              : `<span class="inline-flex px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700">In stock</span>`;
+                            const brandPill = p.brand
+                              ? `<span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-[#FDF0E8] text-[#D95812]">${escapeHTML(p.brand)}</span>`
+                              : `<span class="text-xs text-zinc-400">&mdash;</span>`;
+
+                            return `
+                              <tr class="hover:bg-[#FAF9F6]/80 transition">
+                                <td class="py-3.5 px-4">
+                                  <p class="font-semibold text-zinc-900">${escapeHTML(p.name)}</p>
+                                  <p class="text-xs text-zinc-500 font-mono mt-0.5">${escapeHTML(p.sku)} &middot; <span class="font-sans">${escapeHTML(p.category)}</span></p>
+                                </td>
+                                <td class="py-3.5 px-4">${brandPill}</td>
+                                <td class="py-3.5 px-4 text-zinc-600 text-[13px]">${escapeHTML(p.location)}</td>
+                                <td class="py-3.5 px-4 text-zinc-700 text-[13px]">${formatCurrency(p.cost)}</td>
+                                <td class="py-3.5 px-4">${statusPill}</td>
+                                <td class="py-3.5 px-4 text-right">
+                                  <div class="inline-flex items-center bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg p-0.5">
+                                    <button type="button" onclick="quickAdjust('${p.id}', -1)" ${Number(p.stock) <= 0 ? 'disabled' : ''} title="Decrease stock" class="w-7 h-7 rounded-md hover:bg-white active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-zinc-700 font-bold flex items-center justify-center transition cursor-pointer select-none">&minus;</button>
+                                    <span class="min-w-[76px] px-2 text-center font-semibold text-zinc-900 tabular-nums">${formatNumber(p.stock)} <span class="text-xs font-normal text-zinc-500">${escapeHTML(p.unit)}</span></span>
+                                    <button type="button" onclick="quickAdjust('${p.id}', 1)" title="Increase stock" class="w-7 h-7 rounded-md hover:bg-white active:scale-95 text-zinc-700 font-bold flex items-center justify-center transition cursor-pointer select-none">+</button>
+                                  </div>
+                                </td>
+                                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                  <button type="button" onclick="openRestockModal('${p.id}')" class="text-xs font-semibold text-[#D95812] hover:underline mr-2.5 cursor-pointer">Restock</button>
+                                  <button type="button" onclick="openProductModal('${p.id}')" class="text-xs font-medium text-zinc-600 hover:text-zinc-900 mr-2 cursor-pointer">Edit</button>
+                                  <button type="button" onclick="deleteProduct('${p.id}')" class="text-xs font-medium text-zinc-400 hover:text-[#DC2626] cursor-pointer">Delete</button>
+                                </td>
+                              </tr>
+                            `;
+                          })
+                          .join('')
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function getStepSize(prod) {
+      return ['kg', 'liters'].includes(prod.unit) ? 0.5 : 1;
+    }
+
+    function quickAdjust(productId, direction, customReason = null) {
+      const prod = state.products.find((p) => p.id === productId);
+      if (!prod) return;
+      const step = getStepSize(prod);
+      const delta = direction * step;
+      const next = Math.max(0, Number((Number(prod.stock) + delta).toFixed(4)));
+      const actualDelta = Number((next - Number(prod.stock)).toFixed(4));
+      if (actualDelta === 0) return;
+
+      prod.stock = next;
+      const actionWord = actualDelta > 0 ? 'Added' : 'Removed';
+      const reasonLabel = customReason || 'Quick adjust';
+
+      // Group rapid consecutive adjustments on the same product within 25 seconds
+      const latest = state.history[0];
+      if (
+        latest &&
+        latest.productId === prod.id &&
+        latest.isQuickAdjust &&
+        Date.now() - latest.timestamp < 25000
+      ) {
+        const combinedDelta = Number((Number(latest.delta) + actualDelta).toFixed(4));
+        if (combinedDelta === 0) {
+          state.history.shift();
+        } else {
+          const verb = combinedDelta > 0 ? 'Added' : 'Removed';
+          latest.delta = combinedDelta;
+          latest.newStock = prod.stock;
+          latest.note = `${verb}, now ${formatNumber(prod.stock)} ${prod.unit} on hand · ${reasonLabel}`;
+          latest.timestamp = Date.now();
+        }
+      } else {
+        state.history.unshift({
+          id: 'h-' + Date.now(),
+          productId: prod.id,
+          productName: prod.name,
+          unit: prod.unit,
+          delta: actualDelta,
+          newStock: prod.stock,
+          isQuickAdjust: true,
+          note: `${actionWord}, now ${formatNumber(prod.stock)} ${prod.unit} on hand · ${reasonLabel}`,
+          timestamp: Date.now()
+        });
+      }
+
+      saveState();
+      renderApp();
+      const sign = actualDelta > 0 ? '+' : '';
+      showToast(`${prod.name}: ${sign}${formatNumber(actualDelta)} ${prod.unit} (${formatNumber(prod.stock)} left)`);
+    }
+
+    /**
+     * ==================== VIEW 3: TAKE OUT (Stock Deduction Logger) ====================
+     */
+    function stepTakeoutQty(delta) {
+      const input = document.getElementById('takeout-qty');
+      if (!input) return;
+      const current = parseFloat(input.value) || 0;
+      const next = Math.max(0.5, Number((current + delta).toFixed(2)));
+      input.value = Number.isInteger(next) ? next : next;
+    }
+
+    function renderTakeoutView() {
+      const recentRemovals = state.history.filter((h) => Number(h.delta) < 0).slice(0, 6);
+      const quickCounterItems = state.products.slice(0, 8);
+
+      return `
+        <div>
+          <div class="mb-6">
+            <h1 class="text-[28px] font-bold tracking-tight text-zinc-900 leading-tight">Take out</h1>
+            <p class="text-[13.5px] text-zinc-500 mt-1">Log items taken for storefront sales, bench work, or internal use.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <!-- Deduction Form + One-Tap Counter Stepper -->
+            <div class="lg:col-span-3 space-y-5">
+              <div class="bg-white border border-[#EBEAE4] rounded-xl p-5">
+                <form onsubmit="submitTakeout(event)" class="space-y-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-zinc-700 mb-1.5">Select product *</label>
+                    <select id="takeout-product" required class="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]">
+                      ${state.products
+                        .map(
+                          (p) =>
+                            `<option value="${p.id}">${escapeHTML(p.name)} (${escapeHTML(p.sku)}) — ${formatNumber(p.stock)} ${escapeHTML(p.unit)} available</option>`
+                        )
+                        .join('')}
+                    </select>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-semibold text-zinc-700 mb-1.5">Quantity taken *</label>
+                      <div class="flex items-center bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg p-1 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#F36C21]">
+                        <button type="button" onclick="stepTakeoutQty(-1)" class="w-9 h-8 rounded-md bg-white border border-[#E2E0D8] hover:bg-zinc-50 active:scale-95 text-zinc-700 font-bold flex items-center justify-center transition cursor-pointer select-none">&minus;</button>
+                        <input type="number" id="takeout-qty" min="0.01" step="any" required placeholder="1" value="1" class="w-full text-center bg-transparent text-sm font-bold text-zinc-900 focus:outline-none tabular-nums" />
+                        <button type="button" onclick="stepTakeoutQty(1)" class="w-9 h-8 rounded-md bg-white border border-[#E2E0D8] hover:bg-zinc-50 active:scale-95 text-zinc-700 font-bold flex items-center justify-center transition cursor-pointer select-none">+</button>
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-zinc-700 mb-1.5">Destination / Reason</label>
+                      <select id="takeout-reason" class="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]">
+                        <option value="Storefront sale">Storefront sale</option>
+                        <option value="Bench work">Bench work</option>
+                        <option value="Customer order">Customer order</option>
+                        <option value="Damaged / Expired">Damaged / Expired</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-semibold text-zinc-700 mb-1.5">Optional note</label>
+                    <input type="text" id="takeout-note" placeholder="e.g., Walk-in counter dispatch" class="w-full px-3.5 py-2.5 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]" />
+                  </div>
+
+                  <button type="submit" class="w-full py-2.5 px-4 bg-[#F36C21] hover:bg-[#D95812] text-white text-sm font-semibold rounded-lg shadow-2xs transition cursor-pointer">
+                    Record take out
+                  </button>
+                </form>
+              </div>
+
+              <!-- Quick Counter Stepper List -->
+              <div class="bg-white border border-[#EBEAE4] rounded-xl overflow-hidden">
+                <div class="px-4 py-3 bg-[#FAF9F6] border-b border-[#EBEAE4] flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-600">One-tap counter dispatch</h3>
+                  <span class="text-[11px] text-zinc-400">Tap &minus; to log sale</span>
+                </div>
+                <div class="divide-y divide-[#F0EFEA]">
+                  ${quickCounterItems
+                    .map(
+                      (p) => `
+                      <div class="px-4 py-3 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                          <p class="text-[13px] font-semibold text-zinc-900 truncate">${escapeHTML(p.name)}</p>
+                          <p class="text-[11.5px] text-zinc-500 font-mono">${escapeHTML(p.sku)} &middot; <span class="font-sans">${escapeHTML(p.location)}</span></p>
+                        </div>
+                        <div class="inline-flex items-center bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg p-0.5 shrink-0">
+                          <button type="button" onclick="quickAdjust('${p.id}', -1, 'Storefront sale')" ${Number(p.stock) <= 0 ? 'disabled' : ''} title="Log 1 unit sold" class="w-7 h-7 rounded-md hover:bg-white active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-[#DC2626] font-bold flex items-center justify-center transition cursor-pointer select-none">&minus;</button>
+                          <span class="min-w-[72px] px-2 text-center text-xs font-semibold text-zinc-900 tabular-nums">${formatNumber(p.stock)} <span class="font-normal text-zinc-500">${escapeHTML(p.unit)}</span></span>
+                          <button type="button" onclick="quickAdjust('${p.id}', 1, 'Counter return')" title="Return 1 unit" class="w-7 h-7 rounded-md hover:bg-white active:scale-95 text-[#16A34A] font-bold flex items-center justify-center transition cursor-pointer select-none">+</button>
+                        </div>
+                      </div>
+                    `
+                    )
+                    .join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Take-outs -->
+            <div class="lg:col-span-2">
+              <h3 class="text-sm font-bold text-zinc-900 mb-3">Recent take-outs</h3>
+              <div class="bg-white border border-[#EBEAE4] rounded-xl divide-y divide-[#F0EFEA]">
+                ${
+                  recentRemovals.length === 0
+                    ? `<p class="p-5 text-xs text-zinc-500 text-center">No take-outs logged yet.</p>`
+                    : recentRemovals
+                        .map(
+                          (log) => `
+                          <div class="p-3.5 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                              <p class="text-xs font-semibold text-zinc-900 truncate">${escapeHTML(log.productName)}</p>
+                              <p class="text-[11px] text-zinc-500 truncate mt-0.5">${escapeHTML(log.note)}</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                              <span class="block text-xs font-bold text-[#DC2626]">${formatNumber(log.delta)}</span>
+                              <span class="text-[10.5px] text-zinc-400">${timeAgo(log.timestamp)}</span>
+                            </div>
+                          </div>
+                        `
+                        )
+                        .join('')
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitTakeout(e) {
+      e.preventDefault();
+      const prodId = document.getElementById('takeout-product').value;
+      const qty = parseFloat(document.getElementById('takeout-qty').value);
+      const reason = document.getElementById('takeout-reason').value;
+      const customNote = document.getElementById('takeout-note').value.trim();
+
+      const prod = state.products.find((p) => p.id === prodId);
+      if (!prod || isNaN(qty) || qty <= 0) return;
+
+      const deducted = Math.min(Number(prod.stock), qty);
+      if (deducted <= 0) {
+        showToast(`${prod.name} is already out of stock.`);
+        return;
+      }
+
+      prod.stock = Number((Number(prod.stock) - deducted).toFixed(4));
+      const label = customNote ? `${reason} (${customNote})` : reason;
+
+      state.history.unshift({
+        id: 'h-' + Date.now(),
+        productId: prod.id,
+        productName: prod.name,
+        unit: prod.unit,
+        delta: -deducted,
+        newStock: prod.stock,
+        note: `Removed, now ${formatNumber(prod.stock)} ${prod.unit} on hand · ${label}`,
+        timestamp: Date.now()
+      });
+
+      saveState();
+      renderApp();
+      showToast(`Logged -${formatNumber(deducted)} ${prod.unit} of ${prod.name}.`);
+    }
+
+    /**
+     * ==================== VIEW 4: REORDER & WHATSAPP SUPPLIER ORDERS ====================
+     */
+    function renderReorderView() {
+      const { attentionList } = getMetrics();
+
+      if (attentionList.length === 0) {
+        return `
+          <div>
+            <div class="mb-6">
+              <h1 class="text-[28px] font-bold tracking-tight text-zinc-900 leading-tight">Reorder</h1>
+              <p class="text-[13.5px] text-zinc-500 mt-1">Purchase orders grouped by supplier for items below threshold.</p>
+            </div>
+            <div class="bg-white border border-[#EBEAE4] rounded-xl p-10 text-center">
+              <p class="text-base font-bold text-zinc-900">No items need reordering</p>
+              <p class="text-sm text-zinc-500 mt-1">All products are currently above their minimum stock thresholds.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      // Group by supplierId
+      const groups = {};
+      attentionList.forEach((p) => {
+        const sup = state.suppliers.find((s) => s.id === p.supplierId) || {
+          id: 'unknown',
+          name: 'General Supplier',
+          phone: '',
+          leadTime: '2 days'
+        };
+        if (!groups[sup.id]) {
+          groups[sup.id] = { supplier: sup, items: [] };
+        }
+        groups[sup.id].items.push(p);
+      });
+
+      const groupCards = Object.values(groups)
+        .map(({ supplier, items }) => {
+          const estTotal = items.reduce((acc, item) => {
+            const qty = Number(item.orderQty) || Math.max(1, Number(item.threshold) * 2);
+            return acc + qty * (Number(item.cost) || 0);
+          }, 0);
+
+          return `
+            <div class="bg-white border border-[#EBEAE4] rounded-xl overflow-hidden">
+              <div class="px-5 py-4 bg-[#FAF9F6] border-b border-[#EBEAE4] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-base font-bold text-zinc-900">${escapeHTML(supplier.name)}</h3>
+                  <p class="text-xs text-zinc-500 mt-0.5">
+                    ${supplier.phone ? `WhatsApp: +${escapeHTML(supplier.phone)}` : 'No phone saved'} &middot; Lead time: ${escapeHTML(supplier.leadTime || '2 days')}
+                  </p>
+                </div>
+                <div class="text-left sm:text-right">
+                  <span class="text-xs text-zinc-500 block">Est. Order Cost</span>
+                  <span class="text-sm font-bold text-zinc-900">${formatCurrency(estTotal)}</span>
+                </div>
+              </div>
+
+              <div class="divide-y divide-[#F0EFEA]">
+                ${items
+                  .map((p) => {
+                    const isOut = Number(p.stock) <= 0;
+                    const qty = Number(p.orderQty) || Math.max(1, Number(p.threshold) * 2);
+                    return `
+                      <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <div class="flex items-center gap-2">
+                            <span class="font-semibold text-sm text-zinc-900">${escapeHTML(p.name)}</span>
+                            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600">${escapeHTML(p.sku)}</span>
+                          </div>
+                          <p class="text-xs mt-0.5 ${isOut ? 'text-[#DC2626] font-medium' : 'text-[#9A5B25]'}">
+                            ${formatNumber(p.stock)} ${escapeHTML(p.unit)} on hand (Threshold: ${formatNumber(p.threshold)})
+                          </p>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                          <label class="text-xs text-zinc-500 font-medium">Order qty:</label>
+                          <input
+                            type="number"
+                            min="1"
+                            step="any"
+                            value="${qty}"
+                            onchange="updateOrderQty('${p.id}', this.value)"
+                            class="w-20 px-2.5 py-1.5 text-center text-sm font-bold bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]"
+                          />
+                          <span class="text-xs text-zinc-500 w-10">${escapeHTML(p.unit)}</span>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+
+              <div class="px-5 py-3.5 bg-[#FAF9F6] border-t border-[#EBEAE4] flex flex-wrap items-center justify-end gap-2.5">
+                <button onclick="copyPurchaseOrder('${supplier.id}')" class="px-4 py-2 bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-semibold border border-[#E2E0D8] rounded-lg transition cursor-pointer">
+                  Copy order list
+                </button>
+                <button onclick="sendWhatsAppPO('${supplier.id}')" class="px-4 py-2 bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-semibold rounded-lg shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                  <span>Send via WhatsApp</span>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      return `
+        <div>
+          <div class="mb-6">
+            <h1 class="text-[28px] font-bold tracking-tight text-zinc-900 leading-tight">Reorder</h1>
+            <p class="text-[13.5px] text-zinc-500 mt-1">${attentionList.length} items need restocking across ${Object.keys(groups).length} suppliers.</p>
+          </div>
+          <div class="space-y-5">${groupCards}</div>
+        </div>
+      `;
+    }
+
+    function updateOrderQty(prodId, val) {
+      const prod = state.products.find((p) => p.id === prodId);
+      if (!prod) return;
+      prod.orderQty = Math.max(1, parseFloat(val) || 1);
+      saveState();
+      renderApp();
+    }
+
+    function buildSupplierOrderText(supplierId) {
+      const supplier = state.suppliers.find((s) => s.id === supplierId) || { name: 'Supplier', phone: '' };
+      const { attentionList } = getMetrics();
+      const items = attentionList.filter((p) => (p.supplierId || 'unknown') === supplierId);
+
+      const lines = [
+        `*PURCHASE ORDER — ${state.settings.storeName}*`,
+        `Supplier: ${supplier.name}`,
+        `Date: ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`,
+        `--------------------------`
+      ];
+
+      items.forEach((p, idx) => {
+        const qty = Number(p.orderQty) || Math.max(1, Number(p.threshold) * 2);
+        lines.push(`${idx + 1}. ${p.name} (${p.sku}) — *${qty} ${p.unit}*`);
+      });
+
+      lines.push(`--------------------------`);
+      lines.push(`Please confirm availability & delivery schedule.`);
+
+      return { text: lines.join('\n'), phone: (supplier.phone || '').replace(/\D/g, ''), name: supplier.name };
+    }
+
+    function copyPurchaseOrder(supplierId) {
+      const { text, name } = buildSupplierOrderText(supplierId);
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Order list for ${name} copied to clipboard!`);
+      } catch (e) {
+        showToast('Could not copy order list.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function sendWhatsAppPO(supplierId) {
+      const { text, phone } = buildSupplierOrderText(supplierId);
+      const encoded = encodeURIComponent(text);
+      const url = phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    /**
+     * ==================== VIEW 5: STOCKTAKE (Physical Inventory Audit) ====================
+     */
+    function renderStocktakeView() {
+      return `
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div>
+              <h1 class="text-[28px] font-bold tracking-tight text-zinc-900 leading-tight">Stocktake</h1>
+              <p class="text-[13.5px] text-zinc-500 mt-1">Verify physical shelf counts against system records and reconcile variances.</p>
+            </div>
+            <button onclick="reconcileStocktake()" class="px-4 py-2.5 bg-[#F36C21] hover:bg-[#D95812] text-white text-sm font-semibold rounded-lg shadow-2xs transition cursor-pointer">
+              Apply counted adjustments
+            </button>
+          </div>
+
+          <div class="bg-white border border-[#EBEAE4] rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-[#EBEAE4] bg-[#FAF9F6] text-[11.5px] font-semibold uppercase tracking-wider text-zinc-500">
+                    <th class="py-3 px-4">Product</th>
+                    <th class="py-3 px-4">Location</th>
+                    <th class="py-3 px-4 text-right">System Stock</th>
+                    <th class="py-3 px-4 text-right">Physical Count</th>
+                    <th class="py-3 px-4 text-right">Variance</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#F0EFEA] text-sm">
+                  ${state.products
+                    .map((p) => {
+                      const countedVal = stocktakeCounts[p.id] !== undefined ? stocktakeCounts[p.id] : p.stock;
+                      const diff = Number((Number(countedVal) - Number(p.stock)).toFixed(4));
+                      const varBadge =
+                        diff === 0
+                          ? `<span class="text-xs text-zinc-400">Match</span>`
+                          : diff > 0
+                          ? `<span class="text-xs font-bold text-[#16A34A]">+${formatNumber(diff)}</span>`
+                          : `<span class="text-xs font-bold text-[#DC2626]">${formatNumber(diff)}</span>`;
+
+                      return `
+                        <tr class="hover:bg-[#FAF9F6]/60">
+                          <td class="py-3 px-4">
+                            <p class="font-semibold text-zinc-900">${escapeHTML(p.name)}</p>
+                            <p class="text-xs text-zinc-500 font-mono">${escapeHTML(p.sku)}</p>
+                          </td>
+                          <td class="py-3 px-4 text-xs text-zinc-600">${escapeHTML(p.location)}</td>
+                          <td class="py-3 px-4 text-right font-medium text-zinc-700">${formatNumber(p.stock)} ${escapeHTML(p.unit)}</td>
+                          <td class="py-3 px-4 text-right">
+                            <input
+                              type="number"
+                              min="0"
+                              step="any"
+                              value="${countedVal}"
+                              oninput="stocktakeCounts['${p.id}'] = parseFloat(this.value) || 0; renderApp()"
+                              class="w-24 px-2.5 py-1.5 text-right text-sm font-bold bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]"
+                            />
+                          </td>
+                          <td class="py-3 px-4 text-right">${varBadge}</td>
+                        </tr>
+                      `;
+                    })
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function reconcileStocktake() {
+      let adjustedCount = 0;
+      state.products.forEach((p) => {
+        if (stocktakeCounts[p.id] !== undefined) {
+          const counted = Math.max(0, Number(stocktakeCounts[p.id]));
+          const diff = Number((counted - Number(p.stock)).toFixed(4));
+          if (diff !== 0) {
+            p.stock = counted;
+            adjustedCount++;
+            state.history.unshift({
+              id: 'h-' + Date.now() + '-' + p.id,
+              productId: p.id,
+              productName: p.name,
+              unit: p.unit,
+              delta: diff,
+              newStock: p.stock,
+              note: `Stocktake adjustment, now ${formatNumber(p.stock)} ${p.unit} on hand · ${p.location}`,
+              timestamp: Date.now()
+            });
+          }
+        }
+      });
+
+      stocktakeCounts = {};
+      saveState();
+      renderApp();
+      showToast(adjustedCount > 0 ? `Reconciled ${adjustedCount} product count(s).` : 'No variances found to update.');
+    }
+
+    /**
+     * ==================== VIEW 6: HISTORY ====================
+     */
+    function renderHistoryView() {
+      return `
+        <div>
+          <div class="mb-6">
+            <h1 class="text-[28px] font-bold tracking-tight text-zinc-900 leading-tight">History</h1>
+            <p class="text-[13.5px] text-zinc-500 mt-1">Complete audit trail of stock additions, take-outs, and stocktake adjustments.</p>
+          </div>
+
+          <div class="bg-white border border-[#EBEAE4] rounded-xl divide-y divide-[#F0EFEA] overflow-hidden">
+            ${
+              state.history.length === 0
+                ? `<div class="p-8 text-center text-sm text-zinc-500">No stock movements recorded yet.</div>`
+                : state.history
+                    .map((log) => {
+                      const isPos = Number(log.delta) >= 0;
+                      return `
+                        <div class="px-4 py-3.5 flex items-center justify-between gap-3">
+                          <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-9 h-9 rounded-lg bg-[#F3F2EE] text-zinc-500 flex items-center justify-center shrink-0">
+                              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                              </svg>
+                            </div>
+                            <div class="min-w-0">
+                              <p class="text-sm font-semibold text-zinc-900 truncate">${escapeHTML(log.productName)}</p>
+                              <p class="text-xs text-zinc-500 mt-0.5 truncate">${escapeHTML(log.note)}</p>
+                            </div>
+                          </div>
+                          <div class="text-right shrink-0">
+                            <span class="text-sm font-bold ${isPos ? 'text-[#16A34A]' : 'text-[#DC2626]'}">${isPos ? '+' : ''}${formatNumber(log.delta)}</span>
+                            <span class="block text-[11px] text-zinc-400">${timeAgo(log.timestamp)}</span>
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * ==================== VIEW 7: REPORTS ====================
+     */
+    function renderReportsView() {
+      const m = getMetrics();
+      const byCategory = {};
+      state.products.forEach((p) => {
+        if (!byCategory[p.category]) byCategory[p.category] = { count: 0, units: 0, value: 0 };
+        byCategory[p.category].count++;
+        byCategory[p.category].units += Number(p.stock) || 0;
+        byCategory[p.category].value += (Number(p.stock) || 0) * (Number(p.cost) || 0);
+      });
+
+      return `
+        <div>
+          <div class="mb-6">
+            <h1 class="text-[28px] font-bold tracking-tight text-zinc-900 leading-tight">Reports</h1>
+            <p class="text-[13.5px] text-zinc-500 mt-1">Inventory valuation and stock distribution by category.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <div class="bg-white border border-[#EBEAE4] rounded-xl p-5">
+              <span class="text-xs font-medium text-zinc-500">Total Inventory Valuation</span>
+              <p class="text-2xl font-bold text-zinc-900 mt-1.5">${formatCurrency(m.stockValue)}</p>
+            </div>
+            <div class="bg-white border border-[#EBEAE4] rounded-xl p-5">
+              <span class="text-xs font-medium text-zinc-500">Total Units On Hand</span>
+              <p class="text-2xl font-bold text-zinc-900 mt-1.5">${formatNumber(m.totalUnits)}</p>
+            </div>
+            <div class="bg-white border border-[#EBEAE4] rounded-xl p-5">
+              <span class="text-xs font-medium text-zinc-500">Items Needing Reorder</span>
+              <p class="text-2xl font-bold text-[#DC2626] mt-1.5">${m.attentionList.length}</p>
+            </div>
+          </div>
+
+          <div class="bg-white border border-[#EBEAE4] rounded-xl overflow-hidden">
+            <div class="px-5 py-3.5 bg-[#FAF9F6] border-b border-[#EBEAE4]">
+              <h3 class="text-sm font-bold text-zinc-900">Valuation by Category</h3>
+            </div>
+            <div class="divide-y divide-[#F0EFEA]">
+              ${Object.entries(byCategory)
+                .map(
+                  ([cat, info]) => `
+                  <div class="px-5 py-3.5 flex items-center justify-between gap-3">
+                    <div>
+                      <p class="text-sm font-semibold text-zinc-900">${escapeHTML(cat)}</p>
+                      <p class="text-xs text-zinc-500">${info.count} products &middot; ${formatNumber(info.units)} units</p>
+                    </div>
+                    <span class="text-sm font-bold text-zinc-900">${formatCurrency(info.value)}</span>
+                  </div>
+                `
+                )
+                .join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * ==================== VIEW 8: LOCATIONS ====================
+     */
+    function renderLocationsView() {
+      return `
+        <div>
+          <div class="mb-6">
+            <h1 class="text-[28px] font-bold tracking-tight text-zinc-900 leading-tight">Locations</h1>
+            <p class="text-[13.5px] text-zinc-500 mt-1">Counters, godowns, and racks across National Auto Store.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.locations
+              .map((loc) => {
+                const items = state.products.filter((p) => p.location === loc.name);
+                const units = items.reduce((s, p) => s + (Number(p.stock) || 0), 0);
+                const val = items.reduce((s, p) => s + (Number(p.stock) || 0) * (Number(p.cost) || 0), 0);
+                return `
+                  <div class="bg-white border border-[#EBEAE4] rounded-xl p-5 flex flex-col justify-between gap-4">
+                    <div>
+                      <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-base font-bold text-zinc-900">${escapeHTML(loc.name)}</h3>
+                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#FAF9F6] border border-[#E2E0D8] text-zinc-700">${items.length} products</span>
+                      </div>
+                      <p class="text-xs text-zinc-500 mt-1">${escapeHTML(loc.description)}</p>
+                    </div>
+                    <div class="pt-3 border-t border-[#F0EFEA] flex items-center justify-between text-xs">
+                      <span class="text-zinc-500">${formatNumber(units)} units stored</span>
+                      <span class="font-bold text-zinc-900">${formatCurrency(val)}</span>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * ==================== VIEW 9: SUPPLIERS ====================
+     */
+    function renderSuppliersView() {
+      return `
+        <div>
+          <div class="mb-6">
+            <h1 class="text-[28px] font-bold tracking-tight text-zinc-900 leading-tight">Suppliers</h1>
+            <p class="text-[13.5px] text-zinc-500 mt-1">Wholesale agencies and spare part distributors for quick WhatsApp ordering.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.suppliers
+              .map((sup) => {
+                const items = state.products.filter((p) => p.supplierId === sup.id);
+                return `
+                  <div class="bg-white border border-[#EBEAE4] rounded-xl p-5 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 class="text-base font-bold text-zinc-900">${escapeHTML(sup.name)}</h3>
+                        <p class="text-xs text-zinc-500 mt-0.5">WhatsApp: +${escapeHTML(sup.phone)} &middot; Lead time: ${escapeHTML(sup.leadTime)}</p>
+                      </div>
+                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#FDF0E8] text-[#D95812]">${items.length} SKUs</span>
+                    </div>
+                    <div class="pt-2 border-t border-[#F0EFEA] flex items-center justify-between">
+                      <span class="text-xs text-zinc-500 truncate max-w-[230px]">${items.map((i) => i.sku).join(', ') || 'No assigned items'}</span>
+                      <button onclick="navigate('reorder')" class="text-xs font-semibold text-[#D95812] hover:underline cursor-pointer">View Reorders &rarr;</button>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * ==================== VIEW 10: SETTINGS ====================
+     */
+    function renderSettingsView() {
+      return `
+        <div>
+          <div class="mb-6">
+            <h1 class="text-[28px] font-bold tracking-tight text-zinc-900 leading-tight">Settings</h1>
+            <p class="text-[13.5px] text-zinc-500 mt-1">Configure store details, currency symbol, and backup exports.</p>
+          </div>
+
+          <div class="max-w-xl space-y-5">
+            <form onsubmit="saveSettings(event)" class="bg-white border border-[#EBEAE4] rounded-xl p-5 space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-zinc-700 mb-1">Store name</label>
+                <input type="text" id="set-store-name" value="${escapeHTML(state.settings.storeName)}" required class="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-zinc-700 mb-1">Currency symbol</label>
+                  <select id="set-currency" class="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]">
+                    <option value="₹" ${state.settings.currency === '₹' ? 'selected' : ''}>₹ (INR)</option>
+                    <option value="$" ${state.settings.currency === '$' ? 'selected' : ''}>$ (USD)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-zinc-700 mb-1">Default low-stock threshold</label>
+                  <input type="number" id="set-threshold" min="1" value="${state.settings.defaultThreshold || 5}" class="w-full px-3.5 py-2 bg-[#FAF9F6] border border-[#E2E0D8] rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F36C21]" />
+                </div>
+              </div>
+
+              <div class="pt-2">
+                <button type="submit" class="px-5 py-2 bg-[#F36C21] hover:bg-[#D95812] text-white text-sm font-semibold rounded-lg shadow-2xs transition cursor-pointer">
+                  Save settings
+                </button>
+              </div>
+            </form>
+
+            <div class="bg-white border border-[#EBEAE4] rounded-xl p-5 flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-zinc-900">Multi-device cloud sync</h3>
+                <p class="text-xs text-zinc-500 mt-0.5">
+                  ${
+                    cloudSyncMode === 'live'
+                      ? 'Connected: changes on this device automatically update on your phone and shop PC.'
+                      : 'Running in single-device offline mode.'
+                  }
+                </p>
+              </div>
+              <span class="px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                cloudSyncMode === 'live'
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  : 'bg-zinc-100 text-zinc-600'
+              }">
+                ${cloudSyncMode === 'live' ? 'Synced Live' : 'Offline Mode'}
+              </span>
+            </div>
+
+            <div class="bg-white border border-[#EBEAE4] rounded-xl p-5 flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-zinc-900">Export inventory backup</h3>
+                <p class="text-xs text-zinc-500 mt-0.5">Download a JSON snapshot of all products, suppliers, and history.</p>
+              </div>
+              <button type="button" onclick="exportInventoryJSON()" class="px-4 py-2 bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-semibold border border-[#E2E0D8] rounded-lg transition cursor-pointer">
+                Download JSON
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      state.settings.storeName = document.getElementById('set-store-name').value.trim() || 'National Auto Store';
+      state.settings.currency = document.getElementById('set-currency').value;
+      state.settings.defaultThreshold = parseInt(document.getElementById('set-threshold').value, 10) || 5;
+      saveState();
+      renderApp();
+      showToast('Settings saved.');
+    }
+
+    function exportInventoryJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `national-auto-store-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON downloaded.');
+    }
+
+    /**
+     * ==================== MODALS: ADD / EDIT PRODUCT ====================
+     */
+    function openProductModal(productId = null) {
+      const modal = document.getElementById('product-modal');
+      const title = document.getElementById('product-modal-title');
+      const form = document.getElementById('product-form');
+
+      // Populate locations & suppliers dropdowns
+      const locSelect = document.getElementById('prod-location');
+      locSelect.innerHTML = state.locations
+        .map((l) => `<option value="${escapeHTML(l.name)}">${escapeHTML(l.name)}</option>`)
+        .join('');
+
+      const supSelect = document.getElementById('prod-supplier');
+      supSelect.innerHTML = state.suppliers
+        .map((s) => `<option value="${s.id}">${escapeHTML(s.name)}</option>`)
+        .join('');
+
+      form.reset();
+
+      if (productId) {
+        const p = state.products.find((item) => item.id === productId);
+        if (!p) return;
+        title.textContent = 'Edit product';
+        document.getElementById('prod-id').value = p.id;
+        document.getElementById('prod-name').value = p.name;
+        document.getElementById('prod-sku').value = p.sku;
+        document.getElementById('prod-category').value = p.category;
+        document.getElementById('prod-brand').value = p.brand || '';
+        document.getElementById('prod-size').value = p.sizeSpec || '';
+        document.getElementById('prod-stock').value = p.stock;
+        document.getElementById('prod-threshold').value = p.threshold;
+        document.getElementById('prod-unit').value = p.unit;
+        document.getElementById('prod-cost').value = p.cost;
+        locSelect.value = p.location;
+        supSelect.value = p.supplierId;
+      } else {
+        title.textContent = 'New product';
+        document.getElementById('prod-id').value = '';
+        document.getElementById('prod-category').value = productCategoryFilter !== 'All' ? productCategoryFilter : 'Emery Stones';
+        document.getElementById('prod-brand').value = productBrandFilter !== 'All' ? productBrandFilter : '';
+        document.getElementById('prod-size').value = productSizeFilter !== 'All' ? productSizeFilter : '';
+        document.getElementById('prod-unit').value = productCategoryFilter === 'Emery Stones' ? 'pairs' : 'pcs';
+        document.getElementById('prod-threshold').value = state.settings.defaultThreshold || 5;
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeProductModal() {
+      const modal = document.getElementById('product-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveProduct(e) {
+      e.preventDefault();
+      const id = document.getElementById('prod-id').value.trim();
+      const name = document.getElementById('prod-name').value.trim();
+      const sku = document.getElementById('prod-sku').value.trim().toUpperCase();
+      const category = document.getElementById('prod-category').value.trim();
+      const brand = document.getElementById('prod-brand').value.trim();
+      const sizeSpec = document.getElementById('prod-size').value.trim();
+      const stock = Math.max(0, parseFloat(document.getElementById('prod-stock').value) || 0);
+      const threshold = Math.max(0, parseFloat(document.getElementById('prod-threshold').value) || 0);
+      const unit = document.getElementById('prod-unit').value;
+      const cost = Math.max(0, parseFloat(document.getElementById('prod-cost').value) || 0);
+      const location = document.getElementById('prod-location').value;
+      const supplierId = document.getElementById('prod-supplier').value;
+
+      if (id) {
+        const idx = state.products.findIndex((p) => p.id === id);
+        if (idx !== -1) {
+          state.products[idx] = {
+            ...state.products[idx],
+            name,
+            sku,
+            category,
+            brand,
+            sizeSpec,
+            stock,
+            threshold,
+            unit,
+            cost,
+            location,
+            supplierId
+          };
+          showToast('Product updated.');
+        }
+      } else {
+        const newProd = {
+          id: 'p-' + Date.now(),
+          name,
+          sku,
+          category,
+          brand,
+          sizeSpec,
+          stock,
+          threshold,
+          unit,
+          cost,
+          location,
+          supplierId,
+          orderQty: Math.max(1, threshold * 2)
+        };
+        state.products.unshift(newProd);
+        if (stock > 0) {
+          state.history.unshift({
+            id: 'h-' + Date.now(),
+            productId: newProd.id,
+            productName: newProd.name,
+            unit: newProd.unit,
+            delta: stock,
+            newStock: stock,
+            note: `Initial stock, now ${formatNumber(stock)} ${unit} on hand · ${location}`,
+            timestamp: Date.now()
+          });
+        }
+        showToast(`Added "${name}" to inventory.`);
+      }
+
+      saveState();
+      closeProductModal();
+      renderApp();
+    }
+
+    function deleteProduct(productId) {
+      const prod = state.products.find((p) => p.id === productId);
+      if (!prod) return;
+      openConfirm(
+        'Delete product?',
+        `Are you sure you want to remove "${prod.name}" (${prod.sku})?`,
+        'Delete',
+        () => {
+          state.products = state.products.filter((p) => p.id !== productId);
+          saveState();
+          renderApp();
+          showToast('Product deleted.');
+        }
+      );
+    }
+
+    /**
+     * ==================== MODAL: RESTOCK ====================
+     */
+    function openRestockModal(productId) {
+      const prod = state.products.find((p) => p.id === productId);
+      if (!prod) return;
+      document.getElementById('restock-prod-id').value = prod.id;
+      document.getElementById('restock-prod-name').textContent = `${prod.name} (${prod.sku})`;
+      document.getElementById('restock-prod-meta').textContent = `Currently ${formatNumber(prod.stock)} ${prod.unit} on hand · Threshold: ${formatNumber(prod.threshold)} ${prod.unit}`;
+      document.getElementById('restock-qty').value = prod.orderQty || Math.max(5, Number(prod.threshold) * 2);
+
+      const sup = state.suppliers.find((s) => s.id === prod.supplierId);
+      document.getElementById('restock-note').value = sup ? sup.name : 'Supplier delivery';
+
+      const modal = document.getElementById('restock-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRestockModal() {
+      const modal = document.getElementById('restock-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitRestock(e) {
+      e.preventDefault();
+      const prodId = document.getElementById('restock-prod-id').value;
+      const qty = parseFloat(document.getElementById('restock-qty').value);
+      const noteRef = document.getElementById('restock-note').value.trim() || 'Restocked';
+
+      const prod = state.products.find((p) => p.id === prodId);
+      if (!prod || isNaN(qty) || qty <= 0) return;
+
+      prod.stock = Number((Number(prod.stock) + qty).toFixed(4));
+      state.history.unshift({
+        id: 'h-' + Date.now(),
+        productId: prod.id,
+        productName: prod.name,
+        unit: prod.unit,
+        delta: qty,
+        newStock: prod.stock,
+        note: `Restocked, now ${formatNumber(prod.stock)} ${prod.unit} on hand · ${noteRef}`,
+        timestamp: Date.now()
+      });
+
+      saveState();
+      closeRestockModal();
+      renderApp();
+      showToast(`Restocked +${formatNumber(qty)} ${prod.unit} of ${prod.name}.`);
+    }
+
+    /**
+     * ==================== MODAL: COMMAND SEARCH (⌘K) ====================
+     */
+    function openCommandSearch() {
+      const modal = document.getElementById('search-modal');
+      const input = document.getElementById('command-search-input');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      input.value = '';
+      renderCommandSearchResults('');
+      setTimeout(() => input.focus(), 40);
+    }
+
+    function closeCommandSearch() {
+      const modal = document.getElementById('search-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderCommandSearchResults(query) {
+      const q = query.trim().toLowerCase();
+      const resultsEl = document.getElementById('command-search-results');
+      const matches = state.products
+        .filter(
+          (p) =>
+            !q ||
+            p.name.toLowerCase().includes(q) ||
+            p.sku.toLowerCase().includes(q) ||
+            p.location.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q)
+        )
+        .slice(0, 8);
+
+      if (matches.length === 0) {
+        resultsEl.innerHTML = `<div class="p-6 text-center text-xs text-zinc-500">No matching products found.</div>`;
+        return;
+      }
+
+      resultsEl.innerHTML = matches
+        .map(
+          (p) => `
+          <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF9F6] transition">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-zinc-900 truncate">${escapeHTML(p.name)}</p>
+              <p class="text-xs text-zinc-500">${escapeHTML(p.location)} &middot; <span class="font-mono">${escapeHTML(p.sku)}</span></p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-semibold text-zinc-700">${formatNumber(p.stock)} ${escapeHTML(p.unit)}</span>
+              <button onclick="closeCommandSearch(); openRestockModal('${p.id}')" class="px-2.5 py-1 text-xs font-medium bg-white border border-[#E2E0D8] rounded-md hover:bg-zinc-50 cursor-pointer">
+                Restock
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // Keyboard shortcut listener (⌘K / Ctrl+K & Escape)
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCommandSearch();
+      } else if (e.key === 'Escape') {
+        closeCommandSearch();
+        closeProductModal();
+        closeRestockModal();
+        closeConfirmModal();
+      }
+    });
+
+    /**
+     * ==================== MODAL: CONFIRMATION DIALOG ====================
+     */
+    function openConfirm(title, desc, btnLabel, callback) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      const btn = document.getElementById('confirm-btn');
+      btn.textContent = btnLabel;
+      btn.onclick = () => {
+        callback();
+        closeConfirmModal();
+      };
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Expose functions to global window scope for inline HTML event handlers
+    Object.assign(window, {
+      toggleMobileSidebar,
+      navigate,
+      handleSampleBannerAction,
+      openCommandSearch,
+      closeCommandSearch,
+      renderCommandSearchResults,
+      openProductModal,
+      closeProductModal,
+      saveProduct,
+      deleteProduct,
+      openRestockModal,
+      closeRestockModal,
+      submitRestock,
+      openConfirm,
+      closeConfirmModal,
+      quickAdjust,
+      stepTakeoutQty,
+      submitTakeout,
+      updateOrderQty,
+      copyPurchaseOrder,
+      sendWhatsAppPO,
+      reconcileStocktake,
+      saveSettings,
+      exportInventoryJSON,
+      renderApp
+    });
+    Object.defineProperties(window, {
+      productFilter: {
+        get: () => productFilter,
+        set: (v) => { productFilter = v; }
+      },
+      productSearch: {
+        get: () => productSearch,
+        set: (v) => { productSearch = v; }
+      },
+      productCategoryFilter: {
+        get: () => productCategoryFilter,
+        set: (v) => { productCategoryFilter = v; }
+      },
+      productSizeFilter: {
+        get: () => productSizeFilter,
+        set: (v) => { productSizeFilter = v; }
+      },
+      productBrandFilter: {
+        get: () => productBrandFilter,
+        set: (v) => { productBrandFilter = v; }
+      },
+      stocktakeCounts: {
+        get: () => stocktakeCounts,
+        set: (v) => { stocktakeCounts = v; }
+      }
+    });
+
+    // Initialize Application with Real-Time Cloud Sync
+    window.addEventListener('DOMContentLoaded', () => {
+      initAppWithCloudSync();
+    });
+  </script>
+</body>
+</html>
